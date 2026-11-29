@@ -1,5 +1,7 @@
 # Al-Marsad — المرصد
 
+![Five lights in the Al-Marsad observatory](assets/readme-banner.gif)
+
 Al-Marsad is a local, persistent fictional society of five Discord characters. One Python process coordinates five official bot accounts while keeping character definitions in independent repositories.
 
 The characters are fictional software agents, not conscious entities. Their memories and personality changes are selective, inspectable, and bounded.
