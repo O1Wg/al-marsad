@@ -1,0 +1,57 @@
+from __future__ import annotations
+
+import argparse
+import asyncio
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+from marsad_core.config import load_world
+from marsad_core.models import IncomingMessage, OutgoingMessage
+
+from .discord_gateway import DiscordSociety
+from .runtime import build_runtime
+
+
+async def offline(config_path: Path) -> None:
+    config = load_world(config_path, Path(os.environ["MARSAD_DATABASE"]) if os.getenv("MARSAD_DATABASE") else None)
+    coordinator, _ = await build_runtime(config)
+
+    async def display(message: OutgoingMessage) -> None:
+        name = coordinator.agents[message.agent_id].manifest.display_name
+        print(f"{name}: {message.content}")
+
+    print("Al-Marsad offline console. Type /quit to leave; prefix a name to address one character.")
+    while True:
+        text = await asyncio.to_thread(input, "You: ")
+        if text.strip() == "/quit":
+            return
+        await coordinator.handle(IncomingMessage("observer", "Observer", text, "offline"), display)
+
+
+async def run(config_path: Path, use_offline: bool) -> None:
+    config = load_world(config_path, Path(os.environ["MARSAD_DATABASE"]) if os.getenv("MARSAD_DATABASE") else None)
+    if use_offline:
+        await offline(config_path)
+        return
+    coordinator, _ = await build_runtime(config)
+    await DiscordSociety(
+        coordinator,
+        tick_seconds=config.tick_seconds,
+        initiation_chance=config.initiation_chance,
+    ).run()
+
+
+def main() -> None:
+    load_dotenv()
+    parser = argparse.ArgumentParser(description="Run all Al-Marsad characters")
+    parser.add_argument("--config", type=Path, default=Path("config/world.toml"))
+    parser.add_argument("--offline", action="store_true")
+    args = parser.parse_args()
+    asyncio.run(run(args.config, args.offline))
+
+
+if __name__ == "__main__":
+    main()
+

@@ -1,0 +1,94 @@
+from __future__ import annotations
+
+import asyncio
+import os
+from dataclasses import dataclass
+
+import discord
+
+from marsad_core.coordinator import Coordinator
+from marsad_core.models import IncomingMessage, OutgoingMessage
+
+
+@dataclass(slots=True)
+class BotBinding:
+    agent_id: str
+    client: discord.Client
+    token: str
+
+
+class DiscordSociety:
+    def __init__(self, coordinator: Coordinator, *, tick_seconds: int = 60,
+                 initiation_chance: float = 0.08):
+        self.coordinator = coordinator
+        self.tick_seconds = max(10, tick_seconds)
+        self.initiation_chance = max(0.0, min(1.0, initiation_chance))
+        self.social_channel_id = os.getenv("MARSAD_SOCIAL_CHANNEL_ID")
+        self.bindings: dict[str, BotBinding] = {}
+        self.bot_user_ids: dict[int, str] = {}
+        for agent in coordinator.agents.values():
+            token = os.getenv(agent.manifest.token_env)
+            if not token:
+                continue
+            intents = discord.Intents.default()
+            intents.message_content = True
+            client = discord.Client(intents=intents)
+            binding = BotBinding(agent.manifest.agent_id, client, token)
+            self.bindings[agent.manifest.agent_id] = binding
+            self._register(binding)
+
+    def _register(self, binding: BotBinding) -> None:
+        @binding.client.event
+        async def on_ready() -> None:
+            if binding.client.user:
+                self.bot_user_ids[binding.client.user.id] = binding.agent_id
+                print(f"{binding.agent_id} online as {binding.client.user}")
+
+        @binding.client.event
+        async def on_message(message: discord.Message) -> None:
+            if not binding.client.user or message.author.id == binding.client.user.id:
+                return
+            direct = message.guild is None
+            mentioned = binding.client.user in message.mentions
+            if not direct and not mentioned and message.author.bot:
+                return
+            if not direct and not mentioned:
+                return
+            incoming = IncomingMessage(
+                author_id=self.bot_user_ids.get(message.author.id, str(message.author.id)),
+                author_name=message.author.display_name,
+                content=message.clean_content,
+                channel_id=str(message.channel.id),
+                guild_id=str(message.guild.id) if message.guild else None,
+                recipient_id=binding.agent_id if direct or mentioned else None,
+                message_id=str(message.id),
+            )
+
+            await self.coordinator.handle(incoming, self.send)
+
+    async def send(self, outgoing: OutgoingMessage) -> None:
+        sender = self.bindings.get(outgoing.agent_id)
+        if not sender:
+            return
+        channel = sender.client.get_channel(int(outgoing.channel_id))
+        if channel and hasattr(channel, "send"):
+            await channel.send(outgoing.content)
+
+    async def _autonomous_loop(self) -> None:
+        if not self.social_channel_id:
+            return
+        await asyncio.gather(*(binding.client.wait_until_ready() for binding in self.bindings.values()))
+        while all(not binding.client.is_closed() for binding in self.bindings.values()):
+            await asyncio.sleep(self.tick_seconds)
+            if self.coordinator.random.random() < self.initiation_chance:
+                await self.coordinator.initiate(self.social_channel_id, self.send)
+
+    async def run(self) -> None:
+        if not self.bindings:
+            raise RuntimeError("No Discord tokens configured; use --offline or set character token variables")
+        society_task = asyncio.create_task(self._autonomous_loop())
+        try:
+            await asyncio.gather(*(binding.client.start(binding.token) for binding in self.bindings.values()))
+        finally:
+            society_task.cancel()
+
