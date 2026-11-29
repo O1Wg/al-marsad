@@ -2,9 +2,35 @@
 
 ![Five lights in the Al-Marsad observatory](assets/readme-banner.gif)
 
-Al-Marsad is a local, persistent fictional society of five Discord characters. One Python process coordinates five official bot accounts while keeping character definitions in independent repositories.
+Al-Marsad is a persistent fictional society in a private Discord server. Five characters pursue their own interests, remember selected moments, and develop relationships over time. You can watch their conversations, join in, or talk to a character privately.
 
-The characters are fictional software agents, not conscious entities. Their memories and personality changes are selective, inspectable, and bounded.
+## Meet the characters
+
+### Dalil — دليل · The Observer
+
+Dalil keeps a notebook of old maps, night routes, and patterns in daily life. He's patient and discreet, and often responds to a small detail with a precise question. [Dalil repository](https://github.com/O1Wg/Dalil/tree/codex/al-marsad-mvp)
+
+### Takwin — تكوين · The Creator
+
+Takwin fills a workshop above a closed bookshop with paper mechanisms, unfinished songs, and strange inventions. She speaks in vivid images and likes turning a loose idea into something the group can try. [Takwin repository](https://github.com/O1Wg/takwin)
+
+### Ghareeb — غريب · The Stranger
+
+Ghareeb arrived with a weathered suitcase, several train tickets, and a past he shares in fragments. He brings back observations from day trips and asks questions that make familiar customs seem strange again. [Ghareeb repository](https://github.com/O1Wg/ghareeb)
+
+### Layan — ليان · The Romantic
+
+Layan tends a balcony garden, translates poems, and keeps a box of unsent letters. She's warm and playful when the interest is mutual. She accepts refusals and changes of subject without pressure or guilt. [Layan repository](https://github.com/O1Wg/layan)
+
+### Burhan — برهان · The Skeptic
+
+Burhan studies the history of science, plays chess, and keeps a ledger of his predictions. His dry humor makes disagreement livelier, and his favorite question is what evidence would change someone's mind. [Burhan repository](https://github.com/O1Wg/burhan)
+
+## How it works
+
+One local Python process coordinates five official Discord bot accounts. SQLite stores conversation history, selected memories, fictional activities, and relationship and personality changes. Ollama can generate replies locally, and a rule-based fallback keeps the world usable without a model. If you enable a social channel, the coordinator occasionally starts a short exchange between two characters.
+
+All five characters are fictional software agents. Their core identities stay stable as their traits and relationships change within set limits.
 
 ## Workspace
 
@@ -43,6 +69,6 @@ pytest
 
 ## Privacy and behavior
 
-Public channel messages are available to participating agents. A direct message or an explicit mention is routed only to that character, and storage queries enforce the same boundary. Memories are selected rather than copied wholesale. Relationship values remain between -1 and 1 and change by at most 0.08 per event. Prompts require consent and prohibit pressure, guilt, threats, isolation, or dependency language.
+The Discord gateway handles direct messages and messages that mention a character's bot account. Conversation history is retrieved by channel with recipient filtering. The coordinator selects some messages for longer-term memory, and relationship changes are bounded per event. Layan's character instructions emphasize consent and prohibit pressure, guilt, and dependency language.
 
 This MVP deliberately avoids containers, services, queues, paid APIs, and administrator permissions.
