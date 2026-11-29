@@ -1,0 +1,15 @@
+[world]
+name = "Al-Marsad"
+timezone = "Asia/Riyadh"
+tick_seconds = 60
+initiation_chance = 0.08
+max_context_messages = 24
+max_memories = 8
+
+[discord]
+command_prefix = "!"
+respond_to_bots = true
+
+[agents]
+roots = ["../dalil", "../takwin", "../ghareeb", "../layan", "../burhan"]
+
