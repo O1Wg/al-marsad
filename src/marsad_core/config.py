@@ -19,6 +19,8 @@ class WorldConfig:
     agent_roots: tuple[Path, ...]
     follow_up_seconds: float = 90.0
     follow_up_turns: int = 3
+    bot_exchange_turns: int = 4
+    bot_exchange_pause_seconds: float = 4.0
 
 
 def load_world(path: Path, database: Path | None = None) -> WorldConfig:
@@ -38,6 +40,8 @@ def load_world(path: Path, database: Path | None = None) -> WorldConfig:
         agent_roots=roots,
         follow_up_seconds=float(conversation.get("follow_up_seconds", 90)),
         follow_up_turns=int(conversation.get("follow_up_turns", 3)),
+        bot_exchange_turns=int(conversation.get("bot_exchange_turns", 4)),
+        bot_exchange_pause_seconds=float(conversation.get("bot_exchange_pause_seconds", 4)),
     )
 
 
