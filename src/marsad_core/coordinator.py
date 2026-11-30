@@ -117,10 +117,20 @@ class Coordinator:
                 content=reply.content,
                 channel_id=channel_id,
             )
+            await self._reflect_between_characters(respondent, previous)
             await self.store.add_message(previous)
             speakers.append(respondent.manifest.agent_id)
             lines.add(text)
         return len(speakers)
+
+    async def _reflect_between_characters(self, respondent: CharacterAgent, heard: IncomingMessage) -> None:
+        """Let a character's bond with the one it just answered shift, as it does for people."""
+        reflect = getattr(respondent, "reflect_relationship", None)
+        if reflect is None:
+            return
+        delta = await reflect(heard)
+        if delta:
+            await self.store.update_relationship(respondent.manifest.agent_id, delta)
 
 
 def _no_typing(_agent_id: str, _channel_id: str) -> AbstractAsyncContextManager[object]:

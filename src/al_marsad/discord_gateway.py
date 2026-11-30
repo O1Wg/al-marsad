@@ -1,11 +1,14 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import os
 import sys
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager, suppress
 from dataclasses import dataclass
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 import discord
 
@@ -13,6 +16,9 @@ from marsad_core.conversation import FollowUpWindows
 from marsad_core.coordinator import Coordinator
 from marsad_core.models import IncomingMessage, OutgoingMessage
 
+from .maintenance import in_quiet_hours
+
+log = logging.getLogger("al_marsad")
 
 ONLINE_SYMBOLS = {
     "dalil": "[+N+]",
@@ -33,8 +39,11 @@ class BotBinding:
 class DiscordSociety:
     def __init__(self, coordinator: Coordinator, *, tick_seconds: int = 60,
                  initiation_chance: float = 0.08, follow_ups: FollowUpWindows | None = None,
-                 exchange_turns: int = 4, exchange_pause_seconds: float = 4.0):
+                 exchange_turns: int = 4, exchange_pause_seconds: float = 4.0,
+                 quiet_hours: tuple[int, int] | None = None, timezone: str = "UTC"):
         self.coordinator = coordinator
+        self.quiet_hours = quiet_hours
+        self.timezone = ZoneInfo(timezone)
         self.tick_seconds = max(10, tick_seconds)
         self.initiation_chance = max(0.0, min(1.0, initiation_chance))
         self.social_channel_id = os.getenv("MARSAD_SOCIAL_CHANNEL_ID")
@@ -117,9 +126,12 @@ class DiscordSociety:
             if tracks_follow_ups:
                 self.follow_ups.touch(channel_id, user_id, outgoing.agent_id)
 
-        await self.coordinator.handle(
-            incoming, send, typing=lambda _agent_id, _channel_id: self._typing_in(message.channel)
-        )
+        try:
+            await self.coordinator.handle(
+                incoming, send, typing=lambda _agent_id, _channel_id: self._typing_in(message.channel)
+            )
+        except Exception:  # one bad message must not take a character offline
+            log.exception("%s failed to answer a message", agent_id)
 
     def _channel_for(self, agent_id: str, channel_id: str):
         sender = self.bindings.get(agent_id)
@@ -162,13 +174,19 @@ class DiscordSociety:
             return
         while all(not binding.client.is_closed() for binding in self.bindings.values()):
             await asyncio.sleep(self.tick_seconds)
+            if in_quiet_hours(datetime.now(self.timezone), self.quiet_hours):
+                continue
             if (all(binding.client.is_ready() for binding in self.bindings.values())
                     and self.coordinator.random.random() < self.initiation_chance):
-                posted = await self.coordinator.initiate(
-                    self.social_channel_id, self.send,
-                    turns=self.exchange_turns, pause_seconds=self.exchange_pause_seconds,
-                    typing=self.typing,
-                )
+                try:
+                    posted = await self.coordinator.initiate(
+                        self.social_channel_id, self.send,
+                        turns=self.exchange_turns, pause_seconds=self.exchange_pause_seconds,
+                        typing=self.typing,
+                    )
+                except Exception:  # keep the loop alive after a failed exchange
+                    log.exception("Social channel exchange failed")
+                    continue
                 if posted:
                     print(f"[~] Social channel exchange finished after {posted} messages")
 
