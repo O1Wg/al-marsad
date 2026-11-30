@@ -17,6 +17,8 @@ class WorldConfig:
     max_context_messages: int
     max_memories: int
     agent_roots: tuple[Path, ...]
+    follow_up_seconds: float = 90.0
+    follow_up_turns: int = 3
 
 
 def load_world(path: Path, database: Path | None = None) -> WorldConfig:
@@ -24,6 +26,7 @@ def load_world(path: Path, database: Path | None = None) -> WorldConfig:
     root = path.parent.parent.resolve()
     world = data["world"]
     roots = tuple((root / item).resolve() for item in data["agents"]["roots"])
+    conversation = data.get("conversation", {})
     return WorldConfig(
         root=root,
         database=(database or root / "var" / "al_marsad.db").resolve(),
@@ -33,6 +36,8 @@ def load_world(path: Path, database: Path | None = None) -> WorldConfig:
         max_context_messages=int(world["max_context_messages"]),
         max_memories=int(world["max_memories"]),
         agent_roots=roots,
+        follow_up_seconds=float(conversation.get("follow_up_seconds", 90)),
+        follow_up_turns=int(conversation.get("follow_up_turns", 3)),
     )
 
 
