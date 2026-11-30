@@ -2,14 +2,12 @@ from __future__ import annotations
 
 import asyncio
 import json
-import logging
 import random
 import urllib.error
 import urllib.request
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Protocol
-
-logger = logging.getLogger(__name__)
 
 
 START_CONVERSATION_PROMPT = (
@@ -102,22 +100,39 @@ class RuleBasedProvider:
         return self._last
 
 
+def _failure_reason(error: Exception) -> str:
+    if isinstance(error, TimeoutError) or isinstance(getattr(error, "reason", None), TimeoutError):
+        return "Ollama timed out"
+    if isinstance(error, OSError):
+        return "Ollama is unreachable"
+    return "Ollama sent an unreadable response"
+
+
 class FallbackProvider:
-    def __init__(self, primary: TextProvider, fallback: TextProvider, *, label: str = ""):
+    """Use the primary provider, fall back to scripted lines, and say which one answered.
+
+    Every reply prints one terminal line, [AI] for a generated reply or [script]
+    with the reason for a scripted one, so each Discord message can be traced.
+    """
+
+    def __init__(self, primary: TextProvider, fallback: TextProvider, *, label: str = "",
+                 report: Callable[[str], None] = print):
         self.primary, self.fallback = primary, fallback
         self.label = label
-        self._using_fallback = False
+        self.report = report
 
     async def generate(self, *, system: str, prompt: str, model: str = "") -> str:
+        reason = "Ollama returned an empty reply"
         try:
             text = await self.primary.generate(system=system, prompt=prompt, model=model)
-        except (OSError, ValueError, KeyError, TypeError):
-            text = ""
+        except (OSError, ValueError, KeyError, TypeError) as error:
+            text, reason = "", _failure_reason(error)
         if text:
-            self._using_fallback = False
+            if self.label:
+                used = model or getattr(self.primary, "default_model", "") or "Ollama"
+                self.report(f"[AI] {self.label}: generated with {used}")
             return text
-        if not self._using_fallback and self.label:
-            logger.warning("%s: Ollama did not return a reply. Using scripted dialogue.", self.label)
-        self._using_fallback = True
+        if self.label:
+            self.report(f"[script] {self.label}: scripted line because {reason}")
         return await self.fallback.generate(system=system, prompt=prompt, model=model)
 
