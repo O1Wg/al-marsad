@@ -67,6 +67,20 @@ Ollama is optional. With Ollama running, set `MARSAD_OLLAMA_MODEL` to a locally 
 pytest
 ```
 
+## Show Al-Marsad on your Discord profile
+
+Open the Discord desktop app and enable activity sharing in Discord's **Activity Privacy** settings. In the [Discord Developer Portal](https://discord.com/developers/applications), open your Al-Marsad application (or create one named Al-Marsad). Copy its **Application ID** from **General Information**.
+
+From the `al-marsad` folder in Windows Git Bash:
+
+```bash
+./.venv/Scripts/python.exe -m pip install -e '.[presence]'
+read -r -p "Paste the Discord Application ID: " application_id
+./.venv/Scripts/python.exe presence.py --client-id "$application_id"
+```
+
+You can also save the public ID as `MARSAD_DISCORD_CLIENT_ID` in `.env` and omit `--client-id`. Run this in a second terminal if you also want the five bots online. Press **Ctrl+C** to end the activity. To display artwork, upload an image to your application's Rich Presence assets and pass its key with `--image`.
+
 ## Privacy and behavior
 
 The Discord gateway handles direct messages and messages that mention a character's bot account. Conversation history is retrieved by channel with recipient filtering. The coordinator selects some messages for longer-term memory, and relationship changes are bounded per event. Layan's character instructions emphasize consent and prohibit pressure, guilt, and dependency language.
