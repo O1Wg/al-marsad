@@ -10,12 +10,16 @@ from .store import Store
 
 Send = Callable[[OutgoingMessage], Awaitable[None]]
 
+MAX_EXCHANGE_TURNS = 8
+
 
 class Coordinator:
-    def __init__(self, agents: Iterable[CharacterAgent], store: Store, *, seed: int | None = None):
+    def __init__(self, agents: Iterable[CharacterAgent], store: Store, *, seed: int | None = None,
+                 return_chance: float = 0.7):
         self.agents = {agent.manifest.agent_id: agent for agent in agents}
         self.store = store
         self.random = random.Random(seed)
+        self.return_chance = return_chance
 
     def authorized_agents(self, message: IncomingMessage) -> list[CharacterAgent]:
         if message.recipient_id:
@@ -48,32 +52,63 @@ class Coordinator:
                 recipient_id=message.author_id if message.recipient_id else None,
             ))
 
-    async def initiate(self, channel_id: str, send: Send) -> None:
+    def _next_speaker(self, speakers: list[str]) -> CharacterAgent | None:
+        """Pick who answers next: never the last speaker, usually someone already talking."""
+        others = [a for a in self.agents.values() if a.manifest.agent_id != speakers[-1]]
+        if not others:
+            return None
+        if len(speakers) >= 2 and self.random.random() < self.return_chance:
+            previous = self.agents.get(speakers[-2])
+            if previous and previous.manifest.agent_id != speakers[-1]:
+                return previous
+        return self.random.choice(others)
+
+    async def initiate(self, channel_id: str, send: Send, *, turns: int = 2, pause_seconds: float = 0.0) -> int:
+        """Run one short exchange in channel_id and return how many messages were posted.
+
+        turns counts every message, including the opening one, and is capped at
+        MAX_EXCHANGE_TURNS. Each reply answers the message right before it.
+        """
+        turns = max(1, min(MAX_EXCHANGE_TURNS, turns))
         weighted = [(a, max(0.0, a.manifest.initiative)) for a in self.agents.values()]
         if not weighted or sum(weight for _, weight in weighted) <= 0:
-            return
+            return 0
         agent = self.random.choices([a for a, _ in weighted], weights=[w for _, w in weighted], k=1)[0]
         message = await agent.initiate(channel_id)
-        if message:
-            await send(message)
-            incoming = IncomingMessage(
-                author_id=agent.manifest.agent_id,
-                author_name=agent.manifest.display_name,
-                content=message.content,
+        if not message or not message.content.strip():
+            return 0
+        await send(message)
+        previous = IncomingMessage(
+            author_id=agent.manifest.agent_id,
+            author_name=agent.manifest.display_name,
+            content=message.content,
+            channel_id=channel_id,
+        )
+        await self.store.add_message(previous)
+        speakers, lines = [agent.manifest.agent_id], {message.content.strip()}
+        for turn in range(2, turns + 1):
+            respondent = self._next_speaker(speakers)
+            if respondent is None:
+                break
+            if pause_seconds > 0:
+                await asyncio.sleep(pause_seconds)
+            continue_exchange = getattr(respondent, "continue_exchange", None)
+            if continue_exchange is not None:
+                reply = await continue_exchange(previous, final=turn == turns)
+            else:
+                reply = await respondent.respond(previous)
+            text = reply.content.strip() if reply else ""
+            if not text or text in lines:
+                break
+            reply = OutgoingMessage(respondent.manifest.agent_id, reply.content, channel_id)
+            await send(reply)
+            previous = IncomingMessage(
+                author_id=respondent.manifest.agent_id,
+                author_name=respondent.manifest.display_name,
+                content=reply.content,
                 channel_id=channel_id,
             )
-            await self.store.add_message(incoming)
-            others = [candidate for candidate in self.agents.values()
-                      if candidate.manifest.agent_id != agent.manifest.agent_id]
-            if others:
-                respondent = self.random.choice(others)
-                reply = await respondent.respond(incoming)
-                if reply:
-                    await send(reply)
-                    await self.store.add_message(IncomingMessage(
-                        author_id=respondent.manifest.agent_id,
-                        author_name=respondent.manifest.display_name,
-                        content=reply.content,
-                        channel_id=channel_id,
-                    ))
-
+            await self.store.add_message(previous)
+            speakers.append(respondent.manifest.agent_id)
+            lines.add(text)
+        return len(speakers)
