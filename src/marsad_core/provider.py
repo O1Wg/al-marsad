@@ -2,11 +2,14 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import random
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
 from typing import Protocol
+
+logger = logging.getLogger(__name__)
 
 
 START_CONVERSATION_PROMPT = (
@@ -65,13 +68,22 @@ class OllamaProvider:
     async def generate(self, *, system: str, prompt: str, model: str = "") -> str:
         return await asyncio.to_thread(self._generate_sync, system, prompt, model)
 
+    async def installed_models(self) -> set[str]:
+        return await asyncio.to_thread(self._installed_models_sync)
+
+    def _installed_models_sync(self) -> set[str]:
+        with urllib.request.urlopen(f"{self.base_url.rstrip('/')}/api/tags", timeout=3) as response:
+            return {entry["name"] for entry in json.load(response)["models"]}
+
     def _generate_sync(self, system: str, prompt: str, model: str) -> str:
         body = json.dumps({"model": model or self.default_model, "system": system,
-                           "prompt": prompt, "stream": False}).encode()
+                           "prompt": prompt, "stream": False,
+                           "options": {"num_predict": 200}}).encode()
         request = urllib.request.Request(f"{self.base_url.rstrip('/')}/api/generate", data=body,
                                          headers={"Content-Type": "application/json"})
         with urllib.request.urlopen(request, timeout=self.timeout) as response:
-            return str(json.loads(response.read())["response"]).strip()
+            result = json.loads(response.read())["response"]
+            return result.strip() if isinstance(result, str) else ""
 
 
 class RuleBasedProvider:
@@ -82,18 +94,27 @@ class RuleBasedProvider:
         self.openers, self.replies = _OFFLINE_DIALOGUE.get(agent_id, _DEFAULT_DIALOGUE)
 
     async def generate(self, *, system: str, prompt: str, model: str = "") -> str:
-        lines = self.openers if prompt == START_CONVERSATION_PROMPT else self.replies
+        is_opener = prompt == START_CONVERSATION_PROMPT or prompt.startswith(START_CONVERSATION_PROMPT + "\n")
+        lines = self.openers if is_opener else self.replies
         return self.random.choice(lines)
 
 
 class FallbackProvider:
-    def __init__(self, primary: TextProvider, fallback: TextProvider):
+    def __init__(self, primary: TextProvider, fallback: TextProvider, *, label: str = ""):
         self.primary, self.fallback = primary, fallback
+        self.label = label
+        self._using_fallback = False
 
     async def generate(self, *, system: str, prompt: str, model: str = "") -> str:
         try:
             text = await self.primary.generate(system=system, prompt=prompt, model=model)
-            return text or await self.fallback.generate(system=system, prompt=prompt, model=model)
-        except (OSError, TimeoutError, ValueError, KeyError, urllib.error.URLError):
-            return await self.fallback.generate(system=system, prompt=prompt, model=model)
+        except (OSError, ValueError, KeyError, TypeError):
+            text = ""
+        if text:
+            self._using_fallback = False
+            return text
+        if not self._using_fallback and self.label:
+            logger.warning("%s: Ollama did not return a reply. Using scripted dialogue.", self.label)
+        self._using_fallback = True
+        return await self.fallback.generate(system=system, prompt=prompt, model=model)
 

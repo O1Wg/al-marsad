@@ -33,7 +33,7 @@ class Coordinator:
         chosen = candidates[0] if len(candidates) == 1 else self.random.choice(candidates)
         memory, delta = await asyncio.gather(chosen.select_memory(message), chosen.reflect_relationship(message))
         if memory:
-            await self.store.add_memory(chosen.manifest.agent_id, memory)
+            await self.store.add_memory(chosen.manifest.agent_id, memory, channel_id=message.channel_id)
         if delta:
             await self.store.update_relationship(chosen.manifest.agent_id, delta)
             await self.store.evolve_trait(chosen.manifest.agent_id, "warmth", delta.affinity / 5)
