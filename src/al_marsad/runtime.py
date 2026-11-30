@@ -15,14 +15,16 @@ from marsad_core.store import Store
 async def build_runtime(config: WorldConfig) -> tuple[Coordinator, Store]:
     store = Store(config.database)
     await store.initialize()
-    provider = FallbackProvider(
-        OllamaProvider(os.getenv("MARSAD_OLLAMA_URL", "http://127.0.0.1:11434"),
-                       os.getenv("MARSAD_OLLAMA_MODEL", "llama3.2:3b")),
-        RuleBasedProvider(),
+    ollama = OllamaProvider(
+        os.getenv("MARSAD_OLLAMA_URL", "http://127.0.0.1:11434"),
+        os.getenv("MARSAD_OLLAMA_MODEL", "llama3.2:3b"),
     )
-    agents = [StandardAgent(load_manifest(root), provider, store,
-                            context_limit=config.max_context_messages, memory_limit=config.max_memories)
-              for root in config.agent_roots]
+    agents = []
+    for root in config.agent_roots:
+        manifest = load_manifest(root)
+        provider = FallbackProvider(ollama, RuleBasedProvider(agent_id=manifest.agent_id))
+        agents.append(StandardAgent(manifest, provider, store, context_limit=config.max_context_messages,
+                                    memory_limit=config.max_memories))
     now = datetime.now(ZoneInfo(config.timezone))
     for agent in agents:
         await store.initialize_traits(agent.manifest.agent_id, agent.manifest.baseline_traits)

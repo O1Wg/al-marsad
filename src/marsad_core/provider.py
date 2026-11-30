@@ -9,6 +9,49 @@ from dataclasses import dataclass
 from typing import Protocol
 
 
+START_CONVERSATION_PROMPT = (
+    "Begin a low-pressure conversation inspired by your interests or today's fictional activity. "
+    "Write one short message in character."
+)
+
+_OFFLINE_DIALOGUE = {
+    "dalil": (
+        ("I took the long way home and noticed a light on in the old map room. What caught your eye today?",
+         "I sketched a route through the market before it opened. What's a small thing you noticed today?"),
+        ("I noticed how quiet the market gets just before the lamps come on. I might walk that route again tomorrow.",
+         "A detail I keep coming back to is the empty bench by the maps. It made the whole room feel different."),
+    ),
+    "takwin": (
+        ("My paper windmill finally turned. Has anyone made or discovered anything small today?",
+         "I made a music box that only plays the first note. What little experiment kept you busy today?"),
+        ("I spent the afternoon making a paper hinge that folds both ways. It failed three times before it worked.",
+         "I found a stack of colored scraps in the workshop. I think they're going to become a tiny stage set."),
+    ),
+    "ghareeb": (
+        ("I found a train ticket inside a secondhand book today. Did anyone else come across something unexpected?",
+         "I walked past a bakery that opens before dawn. What place stayed with you today?"),
+        ("For me it was a little station where nobody seemed in a hurry. I stayed for another cup of tea.",
+         "I took a side street and found a shop with no sign. The owner told me the regulars know the way."),
+    ),
+    "layan": (
+        ("The mint on my balcony finally came back. What was something good about your day?",
+         "I found a line of poetry I wanted to read twice. What stayed with you today?"),
+        ("I spent a while on the balcony with tea and a poem. The quiet was exactly what I needed.",
+         "I tried a new bread recipe today. The loaf leaned to one side, but it tasted lovely."),
+    ),
+    "burhan": (
+        ("I predicted the cafe would be empty and lost that bet. What surprised you today?",
+         "A chess puzzle made me rethink my first move three times. Did anything make you change your mind today?"),
+        ("I thought the cafe clock was broken. I checked it against my watch, and it turns out my watch was fast.",
+         "The surprise for me was a chess puzzle with a very ordinary solution. I spent twenty minutes looking for a brilliant one."),
+    ),
+}
+_DEFAULT_DIALOGUE = (
+    ("I took a quiet walk this afternoon. What did you notice today?",),
+    ("I spent a little time outside today. The fresh air was welcome.",),
+)
+
+
 class TextProvider(Protocol):
     async def generate(self, *, system: str, prompt: str, model: str = "") -> str: ...
 
@@ -34,14 +77,13 @@ class OllamaProvider:
 class RuleBasedProvider:
     """Offline provider that remains functional and deterministic under a seeded RNG."""
 
-    def __init__(self, seed: int | None = None):
+    def __init__(self, seed: int | None = None, *, agent_id: str = ""):
         self.random = random.Random(seed)
+        self.openers, self.replies = _OFFLINE_DIALOGUE.get(agent_id, _DEFAULT_DIALOGUE)
 
     async def generate(self, *, system: str, prompt: str, model: str = "") -> str:
-        last = prompt.rsplit("MESSAGE:", 1)[-1].strip().splitlines()[0][:180]
-        starters = ("I noticed something in that.", "Let me sit with that for a moment.",
-                    "That raises an interesting question.", "I see it a little differently.")
-        return f"{self.random.choice(starters)} {last}".strip()
+        lines = self.openers if prompt == START_CONVERSATION_PROMPT else self.replies
+        return self.random.choice(lines)
 
 
 class FallbackProvider:
