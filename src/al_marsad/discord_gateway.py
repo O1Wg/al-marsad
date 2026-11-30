@@ -10,6 +10,15 @@ from marsad_core.coordinator import Coordinator
 from marsad_core.models import IncomingMessage, OutgoingMessage
 
 
+ONLINE_SYMBOLS = {
+    "dalil": "🧭",
+    "takwin": "⚙️",
+    "ghareeb": "🧳",
+    "layan": "🌹",
+    "burhan": "🔍",
+}
+
+
 @dataclass(slots=True)
 class BotBinding:
     agent_id: str
@@ -27,14 +36,17 @@ class DiscordSociety:
         self.bindings: dict[str, BotBinding] = {}
         self.bot_user_ids: dict[int, str] = {}
         for agent in coordinator.agents.values():
-            token = os.getenv(agent.manifest.token_env)
+            manifest = agent.manifest
+            token = os.getenv(manifest.token_env)
             if not token:
                 continue
             intents = discord.Intents.default()
             intents.message_content = True
-            client = discord.Client(intents=intents)
-            binding = BotBinding(agent.manifest.agent_id, client, token)
-            self.bindings[agent.manifest.agent_id] = binding
+            symbol = ONLINE_SYMBOLS.get(manifest.agent_id, "✦")
+            activity = discord.Game(name=f"{symbol} {manifest.display_name} · {manifest.role}")
+            client = discord.Client(intents=intents, activity=activity)
+            binding = BotBinding(manifest.agent_id, client, token)
+            self.bindings[manifest.agent_id] = binding
             self._register(binding)
 
     def _register(self, binding: BotBinding) -> None:
