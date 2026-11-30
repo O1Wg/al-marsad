@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import asyncio
 import os
+import sys
+from contextlib import suppress
 from dataclasses import dataclass
 
 import discord
@@ -88,18 +90,36 @@ class DiscordSociety:
     async def _autonomous_loop(self) -> None:
         if not self.social_channel_id:
             return
-        await asyncio.gather(*(binding.client.wait_until_ready() for binding in self.bindings.values()))
         while all(not binding.client.is_closed() for binding in self.bindings.values()):
             await asyncio.sleep(self.tick_seconds)
-            if self.coordinator.random.random() < self.initiation_chance:
+            if (all(binding.client.is_ready() for binding in self.bindings.values())
+                    and self.coordinator.random.random() < self.initiation_chance):
                 await self.coordinator.initiate(self.social_channel_id, self.send)
+
+    async def _start_bot(self, binding: BotBinding) -> None:
+        try:
+            async with binding.client:
+                await binding.client.start(binding.token)
+        except discord.LoginFailure:
+            token_env = self.coordinator.agents[binding.agent_id].manifest.token_env
+            print(f"[!] {binding.agent_id}: Discord rejected the bot token. "
+                  f"Update {token_env} and restart.", file=sys.stderr)
+        except discord.PrivilegedIntentsRequired:
+            print(f"[!] {binding.agent_id}: Enable Message Content Intent in the "
+                  "Discord Developer Portal and restart.", file=sys.stderr)
 
     async def run(self) -> None:
         if not self.bindings:
             raise RuntimeError("No Discord tokens configured; use --offline or set character token variables")
         society_task = asyncio.create_task(self._autonomous_loop())
+        bot_tasks = [asyncio.create_task(self._start_bot(binding)) for binding in self.bindings.values()]
         try:
-            await asyncio.gather(*(binding.client.start(binding.token) for binding in self.bindings.values()))
+            await asyncio.gather(*bot_tasks)
         finally:
             society_task.cancel()
+            for task in bot_tasks:
+                task.cancel()
+            await asyncio.gather(*bot_tasks, return_exceptions=True)
+            with suppress(asyncio.CancelledError):
+                await society_task
 
