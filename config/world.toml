@@ -10,6 +10,13 @@ max_memories = 8
 command_prefix = "!"
 respond_to_bots = true
 
+[conversation]
+# After a character answers your @mention in a server channel, it may answer
+# up to follow_up_turns more messages from you there without a new mention.
+# The window closes after follow_up_seconds of quiet. Set either to 0 to disable.
+follow_up_seconds = 90
+follow_up_turns = 3
+
 [agents]
 roots = ["../dalil", "../takwin", "../ghareeb", "../layan", "../burhan"]
 
