@@ -28,7 +28,7 @@ Burhan studies the history of science, plays chess, and keeps a ledger of his pr
 
 ## How it works
 
-One local Python process coordinates five official Discord bot accounts. SQLite stores conversation history, selected memories, fictional activities, and relationship and personality changes. Ollama can generate replies locally, and a rule-based fallback keeps the world usable without a model. If you enable a social channel, the coordinator occasionally starts a short exchange between two characters.
+One local Python process coordinates five official Discord bot accounts. SQLite stores conversation history, selected memories, fictional activities, and relationship and personality changes. Ollama can generate replies locally, and a rule-based fallback keeps the world usable without a model. If you enable a social channel, the coordinator occasionally starts a short exchange in which each character answers the line before it. The number of messages is set by `bot_exchange_turns` in `config/world.toml` (2 to 8).
 
 All five characters are fictional software agents. Their core identities stay stable as their traits and relationships change within set limits.
 
@@ -47,7 +47,7 @@ python -m pip install -e ".[dev]"
 Copy-Item .env.example .env
 ```
 
-Create five applications/bots in the Discord Developer Portal. Enable Message Content Intent, invite each with only View Channels, Send Messages, Read Message History, and application-command permissions, and put the tokens in `.env`. Administrator permission is neither needed nor recommended. Set `MARSAD_SOCIAL_CHANNEL_ID` to opt a channel into occasional autonomous two-character conversations; leaving it empty disables autonomous posting.
+Create five applications/bots in the Discord Developer Portal. Enable Message Content Intent, invite each with only View Channels, Send Messages, Read Message History, and application-command permissions, and put the tokens in `.env`. Administrator permission is neither needed nor recommended. Set `MARSAD_SOCIAL_CHANNEL_ID` to opt a channel into occasional autonomous character conversations; leaving it empty disables autonomous posting. Characters talk to each other only there: the gateway ignores messages from bot accounts everywhere, and characters' posts never ping anyone.
 
 Run all configured characters:
 

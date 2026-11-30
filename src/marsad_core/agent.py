@@ -53,6 +53,22 @@ class StandardAgent:
         text = await self.provider.generate(system=self._system(), prompt=prompt, model=self.manifest.model)
         return OutgoingMessage(self.manifest.agent_id, text[:1900], message.channel_id, message.message_id)
 
+    async def continue_exchange(self, message: IncomingMessage, *, final: bool = False) -> OutgoingMessage | None:
+        """Answer another character during a short exchange in the social channel."""
+        context = await self._channel_context(message.channel_id)
+        context["latest_message"] = {"speaker": message.author_name[:80], "message": message.content[:1500]}
+        relationships = await self.store.relationships(self.manifest.agent_id)
+        context["relationship_with_speaker"] = relationships.get(message.author_id, {})
+        ending = ("This is the last message of the exchange: close the thread warmly and do not ask a new question."
+                  if final else "You may ask one short question back if it fits.")
+        prompt = (f"You are chatting with other residents of Al-Marsad in a shared channel. "
+                  f"{message.author_name[:80]} just said latest_message. Respond to what they actually said: "
+                  "react to a specific detail, agree, gently disagree, or add something from your own day. "
+                  "Use one or two sentences, speak only for yourself, and do not repeat earlier lines. "
+                  f"{ending}\nConversation data:\n" + json.dumps(context, ensure_ascii=False))
+        text = await self.provider.generate(system=self._system(), prompt=prompt, model=self.manifest.model)
+        return OutgoingMessage(self.manifest.agent_id, text[:1900], message.channel_id)
+
     async def initiate(self, channel_id: str) -> OutgoingMessage | None:
         context = await self._channel_context(channel_id)
         prompt = (START_CONVERSATION_PROMPT + "\nRefer to a fictional activity or pick up a thread "
