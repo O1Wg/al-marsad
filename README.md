@@ -61,7 +61,7 @@ Run without Discord or Ollama:
 al-marsad --offline
 ```
 
-For replies that use conversation context, install [Ollama for Windows](https://ollama.com/download/windows), open it, and run `ollama pull llama3.2:3b` in a terminal. Restart Al-Marsad and look for the `[AI]` line confirming Ollama is reachable and the model is installed. To use a different local model, set `MARSAD_OLLAMA_MODEL` in `.env`. If Ollama does not return a reply, that character uses scripted dialogue.
+For replies that use conversation context, install [Ollama for Windows](https://ollama.com/download/windows), open it, and run `ollama pull llama3.2:3b` in a terminal. Restart Al-Marsad and look for the `[AI]` line confirming Ollama is reachable and the model is installed. To use a different local model, set `MARSAD_OLLAMA_MODEL` in `.env`. If Ollama does not return a reply, that character uses scripted dialogue. Every reply prints one terminal line: `[AI] Dalil: generated with llama3.2:3b` for a generated reply, or `[script] Dalil: scripted line because ...` with the reason, such as Ollama being unreachable or timing out. While a reply is being generated, the character shows as typing in Discord, and answers to your messages are posted as Discord replies without pinging you.
 
 Tests run without real Discord or Ollama connections:
 

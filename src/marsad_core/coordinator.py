@@ -3,12 +3,15 @@ from __future__ import annotations
 import asyncio
 import random
 from collections.abc import Awaitable, Callable, Iterable
+from contextlib import AbstractAsyncContextManager, nullcontext
 
 from .interface import CharacterAgent
 from .models import IncomingMessage, OutgoingMessage
 from .store import Store
 
 Send = Callable[[OutgoingMessage], Awaitable[None]]
+# typing(agent_id, channel_id) shows that a character is writing while its reply is generated.
+Typing = Callable[[str, str], AbstractAsyncContextManager[object]]
 
 MAX_EXCHANGE_TURNS = 8
 
@@ -29,7 +32,8 @@ class Coordinator:
                      or a.manifest.arabic_name in message.content]
         return mentioned or list(self.agents.values())
 
-    async def handle(self, message: IncomingMessage, send: Send) -> None:
+    async def handle(self, message: IncomingMessage, send: Send, *, typing: Typing | None = None) -> None:
+        typing = typing or _no_typing
         await self.store.add_message(message)
         candidates = self.authorized_agents(message)
         if not candidates:
@@ -41,7 +45,8 @@ class Coordinator:
         if delta:
             await self.store.update_relationship(chosen.manifest.agent_id, delta)
             await self.store.evolve_trait(chosen.manifest.agent_id, "warmth", delta.affinity / 5)
-        response = await chosen.respond(message)
+        async with typing(chosen.manifest.agent_id, message.channel_id):
+            response = await chosen.respond(message)
         if response:
             await send(response)
             await self.store.add_message(IncomingMessage(
@@ -63,18 +68,21 @@ class Coordinator:
                 return previous
         return self.random.choice(others)
 
-    async def initiate(self, channel_id: str, send: Send, *, turns: int = 2, pause_seconds: float = 0.0) -> int:
+    async def initiate(self, channel_id: str, send: Send, *, turns: int = 2, pause_seconds: float = 0.0,
+                       typing: Typing | None = None) -> int:
         """Run one short exchange in channel_id and return how many messages were posted.
 
         turns counts every message, including the opening one, and is capped at
         MAX_EXCHANGE_TURNS. Each reply answers the message right before it.
         """
         turns = max(1, min(MAX_EXCHANGE_TURNS, turns))
+        typing = typing or _no_typing
         weighted = [(a, max(0.0, a.manifest.initiative)) for a in self.agents.values()]
         if not weighted or sum(weight for _, weight in weighted) <= 0:
             return 0
         agent = self.random.choices([a for a, _ in weighted], weights=[w for _, w in weighted], k=1)[0]
-        message = await agent.initiate(channel_id)
+        async with typing(agent.manifest.agent_id, channel_id):
+            message = await agent.initiate(channel_id)
         if not message or not message.content.strip():
             return 0
         await send(message)
@@ -93,10 +101,11 @@ class Coordinator:
             if pause_seconds > 0:
                 await asyncio.sleep(pause_seconds)
             continue_exchange = getattr(respondent, "continue_exchange", None)
-            if continue_exchange is not None:
-                reply = await continue_exchange(previous, final=turn == turns)
-            else:
-                reply = await respondent.respond(previous)
+            async with typing(respondent.manifest.agent_id, channel_id):
+                if continue_exchange is not None:
+                    reply = await continue_exchange(previous, final=turn == turns)
+                else:
+                    reply = await respondent.respond(previous)
             text = reply.content.strip() if reply else ""
             if not text or text in lines:
                 break
@@ -112,3 +121,7 @@ class Coordinator:
             speakers.append(respondent.manifest.agent_id)
             lines.add(text)
         return len(speakers)
+
+
+def _no_typing(_agent_id: str, _channel_id: str) -> AbstractAsyncContextManager[object]:
+    return nullcontext()

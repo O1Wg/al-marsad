@@ -3,7 +3,8 @@ from __future__ import annotations
 import asyncio
 import os
 import sys
-from contextlib import suppress
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager, suppress
 from dataclasses import dataclass
 
 import discord
@@ -116,15 +117,45 @@ class DiscordSociety:
             if tracks_follow_ups:
                 self.follow_ups.touch(channel_id, user_id, outgoing.agent_id)
 
-        await self.coordinator.handle(incoming, send)
+        await self.coordinator.handle(
+            incoming, send, typing=lambda _agent_id, _channel_id: self._typing_in(message.channel)
+        )
+
+    def _channel_for(self, agent_id: str, channel_id: str):
+        sender = self.bindings.get(agent_id)
+        return sender.client.get_channel(int(channel_id)) if sender else None
+
+    @asynccontextmanager
+    async def _typing_in(self, channel) -> AsyncIterator[None]:
+        """Show "is typing..." while a reply is generated; never let it block the reply."""
+        indicator = channel.typing() if channel is not None and hasattr(channel, "typing") else None
+        try:
+            if indicator is not None:
+                await indicator.__aenter__()
+        except (discord.HTTPException, OSError):
+            indicator = None
+        try:
+            yield
+        finally:
+            if indicator is not None:
+                with suppress(discord.HTTPException, OSError):
+                    await indicator.__aexit__(None, None, None)
+
+    def typing(self, agent_id: str, channel_id: str):
+        return self._typing_in(self._channel_for(agent_id, channel_id))
 
     async def send(self, outgoing: OutgoingMessage) -> None:
-        sender = self.bindings.get(outgoing.agent_id)
-        if not sender:
+        channel = self._channel_for(outgoing.agent_id, outgoing.channel_id)
+        if not channel or not hasattr(channel, "send"):
             return
-        channel = sender.client.get_channel(int(outgoing.channel_id))
-        if channel and hasattr(channel, "send"):
-            await channel.send(outgoing.content, allowed_mentions=discord.AllowedMentions.none())
+        reference = None
+        if outgoing.reply_to_id:
+            # Post as a Discord reply; if the original was deleted, post normally.
+            reference = discord.MessageReference(message_id=int(outgoing.reply_to_id),
+                                                 channel_id=int(outgoing.channel_id),
+                                                 fail_if_not_exists=False)
+        await channel.send(outgoing.content, reference=reference,
+                           allowed_mentions=discord.AllowedMentions.none())
 
     async def _autonomous_loop(self) -> None:
         if not self.social_channel_id:
@@ -136,6 +167,7 @@ class DiscordSociety:
                 posted = await self.coordinator.initiate(
                     self.social_channel_id, self.send,
                     turns=self.exchange_turns, pause_seconds=self.exchange_pause_seconds,
+                    typing=self.typing,
                 )
                 if posted:
                     print(f"[~] Social channel exchange finished after {posted} messages")
