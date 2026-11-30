@@ -5,7 +5,7 @@ from pathlib import Path
 
 from .interface import AgentManifest
 from .models import IncomingMessage, Memory, OutgoingMessage, RelationshipDelta
-from .provider import TextProvider
+from .provider import START_CONVERSATION_PROMPT, TextProvider
 from .store import Store
 
 
@@ -40,8 +40,9 @@ class StandardAgent:
         return OutgoingMessage(self.manifest.agent_id, text[:1900], message.channel_id, message.message_id)
 
     async def initiate(self, channel_id: str) -> OutgoingMessage | None:
-        prompt = "MESSAGE: Begin a low-pressure conversation inspired by your interests or today's fictional activity. One short message."
-        text = await self.provider.generate(system=self._system(), prompt=prompt, model=self.manifest.model)
+        text = await self.provider.generate(
+            system=self._system(), prompt=START_CONVERSATION_PROMPT, model=self.manifest.model
+        )
         return OutgoingMessage(self.manifest.agent_id, text[:1900], channel_id)
 
     async def select_memory(self, message: IncomingMessage) -> Memory | None:
