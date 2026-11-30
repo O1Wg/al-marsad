@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import os
 from datetime import datetime, timedelta
-from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from marsad_core.agent import StandardAgent
@@ -12,17 +11,34 @@ from marsad_core.provider import FallbackProvider, OllamaProvider, RuleBasedProv
 from marsad_core.store import Store
 
 
-async def build_runtime(config: WorldConfig) -> tuple[Coordinator, Store]:
+async def build_runtime(config: WorldConfig, *, report_provider: bool = False) -> tuple[Coordinator, Store]:
     store = Store(config.database)
     await store.initialize()
-    provider = FallbackProvider(
-        OllamaProvider(os.getenv("MARSAD_OLLAMA_URL", "http://127.0.0.1:11434"),
-                       os.getenv("MARSAD_OLLAMA_MODEL", "llama3.2:3b")),
-        RuleBasedProvider(),
+    ollama = OllamaProvider(
+        os.getenv("MARSAD_OLLAMA_URL", "http://127.0.0.1:11434"),
+        os.getenv("MARSAD_OLLAMA_MODEL", "llama3.2:3b"),
     )
-    agents = [StandardAgent(load_manifest(root), provider, store,
-                            context_limit=config.max_context_messages, memory_limit=config.max_memories)
-              for root in config.agent_roots]
+    agents = []
+    models = set()
+    for root in config.agent_roots:
+        manifest = load_manifest(root)
+        models.add(manifest.model or ollama.default_model)
+        provider = FallbackProvider(
+            ollama, RuleBasedProvider(agent_id=manifest.agent_id), label=manifest.display_name
+        )
+        agents.append(StandardAgent(manifest, provider, store, context_limit=config.max_context_messages,
+                                    memory_limit=config.max_memories))
+    if report_provider:
+        try:
+            installed = await ollama.installed_models()
+        except (OSError, ValueError, KeyError, TypeError):
+            print("[AI] Ollama unavailable. Start Ollama to enable generated replies; scripted fallback is available.")
+        else:
+            for model in sorted(models):
+                if model in installed or f"{model}:latest" in installed:
+                    print(f"[AI] Ollama is reachable and {model} is installed.")
+                else:
+                    print(f"[AI] Model {model} is missing. Run: ollama pull {model}")
     now = datetime.now(ZoneInfo(config.timezone))
     for agent in agents:
         await store.initialize_traits(agent.manifest.agent_id, agent.manifest.baseline_traits)

@@ -61,7 +61,9 @@ Run without Discord or Ollama:
 al-marsad --offline
 ```
 
-Ollama is optional. With Ollama running, set `MARSAD_OLLAMA_MODEL` to a locally installed model. If it is unavailable, the rule-based provider answers automatically. Tests never contact Discord or Ollama:
+For replies that use conversation context, install [Ollama for Windows](https://ollama.com/download/windows), open it, and run `ollama pull llama3.2:3b` in a terminal. Restart Al-Marsad and look for the `[AI]` line confirming Ollama is reachable and the model is installed. To use a different local model, set `MARSAD_OLLAMA_MODEL` in `.env`. If Ollama does not return a reply, that character uses scripted dialogue.
+
+Tests run without real Discord or Ollama connections:
 
 ```powershell
 pytest
