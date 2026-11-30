@@ -11,11 +11,11 @@ from marsad_core.models import IncomingMessage, OutgoingMessage
 
 
 ONLINE_SYMBOLS = {
-    "dalil": "🧭",
-    "takwin": "⚙️",
-    "ghareeb": "🧳",
-    "layan": "🌹",
-    "burhan": "🔍",
+    "dalil": "[+N+]",
+    "takwin": "[<*>]",
+    "ghareeb": "[>--]",
+    "layan": "[<3]",
+    "burhan": "[(?)]",
 }
 
 
@@ -42,9 +42,7 @@ class DiscordSociety:
                 continue
             intents = discord.Intents.default()
             intents.message_content = True
-            symbol = ONLINE_SYMBOLS.get(manifest.agent_id, "✦")
-            activity = discord.Game(name=f"{symbol} {manifest.display_name} · {manifest.role}")
-            client = discord.Client(intents=intents, activity=activity)
+            client = discord.Client(intents=intents)
             binding = BotBinding(manifest.agent_id, client, token)
             self.bindings[manifest.agent_id] = binding
             self._register(binding)
@@ -54,7 +52,8 @@ class DiscordSociety:
         async def on_ready() -> None:
             if binding.client.user:
                 self.bot_user_ids[binding.client.user.id] = binding.agent_id
-                print(f"{binding.agent_id} online as {binding.client.user}")
+                symbol = ONLINE_SYMBOLS.get(binding.agent_id, "[+]")
+                print(f"{symbol} {binding.agent_id} online as {binding.client.user}")
 
         @binding.client.event
         async def on_message(message: discord.Message) -> None:
