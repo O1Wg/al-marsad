@@ -92,11 +92,14 @@ class RuleBasedProvider:
     def __init__(self, seed: int | None = None, *, agent_id: str = ""):
         self.random = random.Random(seed)
         self.openers, self.replies = _OFFLINE_DIALOGUE.get(agent_id, _DEFAULT_DIALOGUE)
+        self._last = ""
 
     async def generate(self, *, system: str, prompt: str, model: str = "") -> str:
         is_opener = prompt == START_CONVERSATION_PROMPT or prompt.startswith(START_CONVERSATION_PROMPT + "\n")
         lines = self.openers if is_opener else self.replies
-        return self.random.choice(lines)
+        fresh = [line for line in lines if line != self._last] or list(lines)
+        self._last = self.random.choice(fresh)
+        return self._last
 
 
 class FallbackProvider:
