@@ -148,7 +148,9 @@ async def test_autonomous_exchanges_use_only_the_social_channel(monkeypatch):
     await asyncio.wait_for(society._autonomous_loop(), 1)
     coordinator.initiate.assert_awaited_once()
     args, kwargs = coordinator.initiate.await_args
-    assert args[0] == "777" and kwargs == {"turns": 5, "pause_seconds": 2}
+    assert args[0] == "777"
+    assert kwargs["turns"] == 5 and kwargs["pause_seconds"] == 2
+    assert kwargs["typing"] == society.typing
 
 
 async def test_posts_never_ping_anyone():
