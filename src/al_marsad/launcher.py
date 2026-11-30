@@ -16,7 +16,7 @@ from .runtime import build_runtime
 
 async def offline(config_path: Path) -> None:
     config = load_world(config_path, Path(os.environ["MARSAD_DATABASE"]) if os.getenv("MARSAD_DATABASE") else None)
-    coordinator, _ = await build_runtime(config)
+    coordinator, _ = await build_runtime(config, report_provider=True)
 
     async def display(message: OutgoingMessage) -> None:
         name = coordinator.agents[message.agent_id].manifest.display_name
@@ -35,7 +35,7 @@ async def run(config_path: Path, use_offline: bool) -> None:
     if use_offline:
         await offline(config_path)
         return
-    coordinator, _ = await build_runtime(config)
+    coordinator, _ = await build_runtime(config, report_provider=True)
     await DiscordSociety(
         coordinator,
         tick_seconds=config.tick_seconds,

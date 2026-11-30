@@ -7,7 +7,7 @@ from pathlib import Path
 
 from .models import IncomingMessage, Memory, RelationshipDelta
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 
 class Store:
@@ -60,6 +60,10 @@ class Store:
                 );
                 """
             )
+            columns = {row["name"] for row in db.execute("PRAGMA table_info(memories)")}
+            if "channel_id" not in columns:
+                db.execute("ALTER TABLE memories ADD COLUMN channel_id TEXT")
+            db.execute("CREATE INDEX IF NOT EXISTS idx_memories_scope ON memories(agent_id, channel_id)")
             db.execute("INSERT OR REPLACE INTO meta VALUES('schema_version', ?)", (str(SCHEMA_VERSION),))
 
     async def add_message(self, message: IncomingMessage) -> None:
@@ -87,20 +91,25 @@ class Store:
         async with self._lock:
             return await asyncio.to_thread(query)
 
-    async def add_memory(self, agent_id: str, memory: Memory) -> None:
+    async def add_memory(self, agent_id: str, memory: Memory, *, channel_id: str) -> None:
         async with self._lock:
-            await asyncio.to_thread(self._add_memory_sync, agent_id, memory)
+            await asyncio.to_thread(self._add_memory_sync, agent_id, memory, channel_id)
 
-    def _add_memory_sync(self, agent_id: str, memory: Memory) -> None:
+    def _add_memory_sync(self, agent_id: str, memory: Memory, channel_id: str) -> None:
         with self._connect() as db:
-            db.execute("INSERT INTO memories(agent_id, summary, importance, subject_id) VALUES(?, ?, ?, ?)",
-                       (agent_id, memory.summary, max(0.0, min(1.0, memory.importance)), memory.subject_id))
+            db.execute(
+                "INSERT INTO memories(agent_id, summary, importance, subject_id, channel_id) VALUES(?, ?, ?, ?, ?)",
+                (agent_id, memory.summary, max(0.0, min(1.0, memory.importance)), memory.subject_id, channel_id),
+            )
 
-    async def memories(self, agent_id: str, limit: int) -> list[str]:
+    async def memories(self, agent_id: str, limit: int, *, channel_id: str) -> list[str]:
         def query() -> list[str]:
             with self._connect() as db:
-                rows = db.execute("SELECT summary FROM memories WHERE agent_id = ? ORDER BY importance DESC, id DESC LIMIT ?",
-                                  (agent_id, limit)).fetchall()
+                rows = db.execute(
+                    """SELECT summary FROM memories WHERE agent_id = ? AND channel_id = ?
+                       ORDER BY importance DESC, id DESC LIMIT ?""",
+                    (agent_id, channel_id, limit),
+                ).fetchall()
                 return [str(row[0]) for row in rows]
         async with self._lock:
             return await asyncio.to_thread(query)
