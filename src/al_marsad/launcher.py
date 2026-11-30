@@ -42,6 +42,8 @@ async def run(config_path: Path, use_offline: bool) -> None:
         tick_seconds=config.tick_seconds,
         initiation_chance=config.initiation_chance,
         follow_ups=FollowUpWindows(seconds=config.follow_up_seconds, max_turns=config.follow_up_turns),
+        exchange_turns=config.bot_exchange_turns,
+        exchange_pause_seconds=config.bot_exchange_pause_seconds,
     ).run()
 
 

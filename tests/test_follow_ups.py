@@ -147,11 +147,12 @@ async def test_messages_addressed_to_someone_else_are_not_follow_ups():
     assert routed(coordinator) == ["dalil", "dalil"]
 
 
-async def test_bots_never_open_or_use_follow_up_windows():
+async def test_bot_messages_are_never_answered_through_the_gateway():
     society, coordinator, _, _ = make_society()
     await deliver(society, message("@Dalil hello", author=BOTS["layan"], mentions=[BOTS["dalil"]]))
     await deliver(society, message("unmentioned bot chatter", author=BOTS["layan"]))
-    assert routed(coordinator) == ["dalil"]
+    await society.on_discord_message(society.bindings["dalil"], message("bot DM", author=BOTS["layan"], guild=None))
+    assert routed(coordinator) == []
 
 
 async def test_direct_messages_still_always_reply_and_open_no_window():
