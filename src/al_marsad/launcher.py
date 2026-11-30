@@ -8,6 +8,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 from marsad_core.config import load_world
+from marsad_core.conversation import FollowUpWindows
 from marsad_core.models import IncomingMessage, OutgoingMessage
 
 from .discord_gateway import DiscordSociety
@@ -40,6 +41,9 @@ async def run(config_path: Path, use_offline: bool) -> None:
         coordinator,
         tick_seconds=config.tick_seconds,
         initiation_chance=config.initiation_chance,
+        follow_ups=FollowUpWindows(seconds=config.follow_up_seconds, max_turns=config.follow_up_turns),
+        exchange_turns=config.bot_exchange_turns,
+        exchange_pause_seconds=config.bot_exchange_pause_seconds,
     ).run()
 
 

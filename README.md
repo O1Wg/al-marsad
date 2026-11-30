@@ -28,7 +28,7 @@ Burhan studies the history of science, plays chess, and keeps a ledger of his pr
 
 ## How it works
 
-One local Python process coordinates five official Discord bot accounts. SQLite stores conversation history, selected memories, fictional activities, and relationship and personality changes. Ollama can generate replies locally, and a rule-based fallback keeps the world usable without a model. If you enable a social channel, the coordinator occasionally starts a short exchange between two characters.
+One local Python process coordinates five official Discord bot accounts. SQLite stores conversation history, selected memories, fictional activities, and relationship and personality changes. Ollama can generate replies locally, and a rule-based fallback keeps the world usable without a model. If you enable a social channel, the coordinator occasionally starts a short exchange in which each character answers the line before it. The number of messages is set by `bot_exchange_turns` in `config/world.toml` (2 to 8).
 
 All five characters are fictional software agents. Their core identities stay stable as their traits and relationships change within set limits.
 
@@ -47,7 +47,7 @@ python -m pip install -e ".[dev]"
 Copy-Item .env.example .env
 ```
 
-Create five applications/bots in the Discord Developer Portal. Enable Message Content Intent, invite each with only View Channels, Send Messages, Read Message History, and application-command permissions, and put the tokens in `.env`. Administrator permission is neither needed nor recommended. Set `MARSAD_SOCIAL_CHANNEL_ID` to opt a channel into occasional autonomous two-character conversations; leaving it empty disables autonomous posting.
+Create five applications/bots in the Discord Developer Portal. Enable Message Content Intent, invite each with only View Channels, Send Messages, Read Message History, and application-command permissions, and put the tokens in `.env`. Administrator permission is neither needed nor recommended. Set `MARSAD_SOCIAL_CHANNEL_ID` to opt a channel into occasional autonomous character conversations; leaving it empty disables autonomous posting. Characters talk to each other only there: the gateway ignores messages from bot accounts everywhere, and characters' posts never ping anyone.
 
 Run all configured characters:
 
@@ -85,6 +85,6 @@ You can also save the public ID as `MARSAD_DISCORD_CLIENT_ID` in `.env` and omit
 
 ## Privacy and behavior
 
-The Discord gateway handles direct messages and messages that mention a character's bot account. Conversation history is retrieved by channel with recipient filtering. The coordinator selects some messages for longer-term memory, and relationship changes are bounded per event. Layan's character instructions emphasize consent and prohibit pressure, guilt, and dependency language.
+The Discord gateway handles direct messages and messages that mention a character's bot account. After a character answers your mention in a server channel, it also answers a few short follow-ups from you in that channel without another mention. The window is per person and per channel, closes after a quiet period, and allows a limited number of turns; set both under `[conversation]` in `config/world.toml`. Messages that mention or reply to someone else are never treated as follow-ups, and other bots cannot use the window. Conversation history is retrieved by channel with recipient filtering. The coordinator selects some messages for longer-term memory, and relationship changes are bounded per event. Layan's character instructions emphasize consent and prohibit pressure, guilt, and dependency language.
 
 This MVP deliberately avoids containers, services, queues, paid APIs, and administrator permissions.

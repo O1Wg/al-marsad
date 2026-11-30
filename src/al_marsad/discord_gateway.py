@@ -8,6 +8,7 @@ from dataclasses import dataclass
 
 import discord
 
+from marsad_core.conversation import FollowUpWindows
 from marsad_core.coordinator import Coordinator
 from marsad_core.models import IncomingMessage, OutgoingMessage
 
@@ -30,11 +31,15 @@ class BotBinding:
 
 class DiscordSociety:
     def __init__(self, coordinator: Coordinator, *, tick_seconds: int = 60,
-                 initiation_chance: float = 0.08):
+                 initiation_chance: float = 0.08, follow_ups: FollowUpWindows | None = None,
+                 exchange_turns: int = 4, exchange_pause_seconds: float = 4.0):
         self.coordinator = coordinator
         self.tick_seconds = max(10, tick_seconds)
         self.initiation_chance = max(0.0, min(1.0, initiation_chance))
         self.social_channel_id = os.getenv("MARSAD_SOCIAL_CHANNEL_ID")
+        self.follow_ups = follow_ups or FollowUpWindows()
+        self.exchange_turns = exchange_turns
+        self.exchange_pause_seconds = max(0.0, exchange_pause_seconds)
         self.bindings: dict[str, BotBinding] = {}
         self.bot_user_ids: dict[int, str] = {}
         for agent in coordinator.agents.values():
@@ -59,25 +64,59 @@ class DiscordSociety:
 
         @binding.client.event
         async def on_message(message: discord.Message) -> None:
-            if not binding.client.user or message.author.id == binding.client.user.id:
-                return
-            direct = message.guild is None
-            mentioned = binding.client.user in message.mentions
-            if not direct and not mentioned and message.author.bot:
-                return
-            if not direct and not mentioned:
-                return
-            incoming = IncomingMessage(
-                author_id=self.bot_user_ids.get(message.author.id, str(message.author.id)),
-                author_name=message.author.display_name,
-                content=message.clean_content,
-                channel_id=str(message.channel.id),
-                guild_id=str(message.guild.id) if message.guild else None,
-                recipient_id=binding.agent_id if direct or mentioned else None,
-                message_id=str(message.id),
-            )
+            await self.on_discord_message(binding, message)
 
-            await self.coordinator.handle(incoming, self.send)
+    def _addresses_no_one(self, message: discord.Message, bot_user: discord.abc.User) -> bool:
+        """True when a server message has no mentions and is not a reply to someone else."""
+        if message.mentions or message.role_mentions or message.mention_everyone:
+            return False
+        reference = getattr(message, "reference", None)
+        replied_to = getattr(reference, "resolved", None) if reference else None
+        author = getattr(replied_to, "author", None)
+        return author is None or author.id == bot_user.id
+
+    async def on_discord_message(self, binding: BotBinding, message: discord.Message) -> None:
+        bot_user = binding.client.user
+        # Characters never answer bot messages here. Character-to-character talk runs
+        # only through the coordinator's capped exchange in the social channel.
+        if not bot_user or message.author.bot:
+            return
+        agent_id = binding.agent_id
+        direct = message.guild is None
+        mentioned = bot_user in message.mentions
+        channel_id = str(message.channel.id)
+        user_id = str(message.author.id)
+        tracks_follow_ups = not direct
+        if not direct and not mentioned:
+            if not tracks_follow_ups or not self._addresses_no_one(message, bot_user):
+                return
+            if not self.follow_ups.claim(channel_id, user_id, agent_id):
+                return
+            print(f"[~] {agent_id}: answering a follow-up from {message.author.display_name} "
+                  "without a mention")
+        elif tracks_follow_ups:
+            other_bots = [user for user in message.mentions
+                          if user.id in self.bot_user_ids and user.id != bot_user.id]
+            if other_bots:
+                self.follow_ups.close(channel_id, user_id)
+            else:
+                self.follow_ups.open(channel_id, user_id, agent_id)
+        incoming = IncomingMessage(
+            author_id=user_id,
+            author_name=message.author.display_name,
+            content=message.clean_content,
+            channel_id=channel_id,
+            guild_id=str(message.guild.id) if message.guild else None,
+            recipient_id=agent_id,
+            message_id=str(message.id),
+        )
+
+        async def send(outgoing: OutgoingMessage) -> None:
+            await self.send(outgoing)
+            if tracks_follow_ups:
+                self.follow_ups.touch(channel_id, user_id, outgoing.agent_id)
+
+        await self.coordinator.handle(incoming, send)
 
     async def send(self, outgoing: OutgoingMessage) -> None:
         sender = self.bindings.get(outgoing.agent_id)
@@ -85,7 +124,7 @@ class DiscordSociety:
             return
         channel = sender.client.get_channel(int(outgoing.channel_id))
         if channel and hasattr(channel, "send"):
-            await channel.send(outgoing.content)
+            await channel.send(outgoing.content, allowed_mentions=discord.AllowedMentions.none())
 
     async def _autonomous_loop(self) -> None:
         if not self.social_channel_id:
@@ -94,7 +133,12 @@ class DiscordSociety:
             await asyncio.sleep(self.tick_seconds)
             if (all(binding.client.is_ready() for binding in self.bindings.values())
                     and self.coordinator.random.random() < self.initiation_chance):
-                await self.coordinator.initiate(self.social_channel_id, self.send)
+                posted = await self.coordinator.initiate(
+                    self.social_channel_id, self.send,
+                    turns=self.exchange_turns, pause_seconds=self.exchange_pause_seconds,
+                )
+                if posted:
+                    print(f"[~] Social channel exchange finished after {posted} messages")
 
     async def _start_bot(self, binding: BotBinding) -> None:
         try:
