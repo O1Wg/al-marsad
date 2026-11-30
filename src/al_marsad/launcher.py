@@ -12,6 +12,7 @@ from marsad_core.conversation import FollowUpWindows
 from marsad_core.models import IncomingMessage, OutgoingMessage
 
 from .discord_gateway import DiscordSociety
+from .maintenance import backup_loop, setup_logging
 from .runtime import build_runtime
 
 
@@ -36,7 +37,18 @@ async def run(config_path: Path, use_offline: bool) -> None:
     if use_offline:
         await offline(config_path)
         return
-    coordinator, _ = await build_runtime(config, report_provider=True)
+    setup_logging(config.database.parent / "al_marsad.log")
+    coordinator, store = await build_runtime(config, report_provider=True)
+    backups = asyncio.create_task(
+        backup_loop(store, config.database.parent / "backups", keep=config.backup_keep)
+    )
+    try:
+        await _run_society(coordinator, config)
+    finally:
+        backups.cancel()
+
+
+async def _run_society(coordinator, config) -> None:
     await DiscordSociety(
         coordinator,
         tick_seconds=config.tick_seconds,
@@ -44,6 +56,8 @@ async def run(config_path: Path, use_offline: bool) -> None:
         follow_ups=FollowUpWindows(seconds=config.follow_up_seconds, max_turns=config.follow_up_turns),
         exchange_turns=config.bot_exchange_turns,
         exchange_pause_seconds=config.bot_exchange_pause_seconds,
+        quiet_hours=config.quiet_hours,
+        timezone=config.timezone,
     ).run()
 
 

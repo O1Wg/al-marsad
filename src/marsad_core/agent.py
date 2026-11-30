@@ -8,6 +8,34 @@ from .models import IncomingMessage, Memory, OutgoingMessage, RelationshipDelta
 from .provider import START_CONVERSATION_PROMPT, TextProvider
 from .store import Store
 
+# English words are matched as whole words; Arabic words as substrings, because
+# Arabic attaches prefixes such as و and ب directly to the word.
+_MEMORABLE = re.compile(
+    r"\b(remember|important|promise|love|hate|birthday)\b|تذكر|لا تنس|مهم|وعد|أحب|احب|أكره|اكره|عيد ميلاد",
+    re.I,
+)
+_POSITIVE = re.compile(r"\b(thanks|thank you|agree|kind|love|great)\b|شكرا|شكراً|أتفق|اتفق|لطيف|رائع|أحبك|احبك", re.I)
+_NEGATIVE = re.compile(r"\b(hate|stupid|shut up|liar)\b|أكرهك|اكرهك|غبي|اسكت|كذاب", re.I)
+
+
+def describe_relationship(values: dict[str, float]) -> str:
+    """Turn raw relationship numbers into a short plain-language note for the prompt."""
+    if not values:
+        return "no history yet"
+    affinity, trust, tension = (values.get(k, 0.0) for k in ("affinity", "trust", "tension"))
+    parts = []
+    if affinity > 0.15:
+        parts.append("fond of them")
+    elif affinity < -0.15:
+        parts.append("cool toward them")
+    if trust > 0.15:
+        parts.append("trusts them")
+    elif trust < -0.15:
+        parts.append("wary of them")
+    if tension > 0.15:
+        parts.append("some lingering tension")
+    return ", ".join(parts) or "still getting to know each other"
+
 
 class StandardAgent:
     def __init__(self, manifest: AgentManifest, provider: TextProvider, store: Store,
@@ -47,9 +75,11 @@ class StandardAgent:
         context = await self._channel_context(message.channel_id)
         context["latest_message"] = {"speaker": message.author_name[:80], "message": message.content[:1500]}
         relationships = await self.store.relationships(self.manifest.agent_id)
-        context["relationship_with_speaker"] = relationships.get(message.author_id, {})
+        context["relationship_with_speaker"] = describe_relationship(relationships.get(message.author_id, {}))
         prompt = ("Reply directly to latest_message. Use earlier dialogue for follow-up questions, "
-                  "and stay in character.\nConversation data:\n" + json.dumps(context, ensure_ascii=False))
+                  "and stay in character. When a memory in memories_from_this_channel fits what was "
+                  "just said, mention it naturally the way a friend would; never list memories.\n"
+                  "Conversation data:\n" + json.dumps(context, ensure_ascii=False))
         text = await self.provider.generate(system=self._system(), prompt=prompt, model=self.manifest.model)
         return OutgoingMessage(self.manifest.agent_id, text[:1900], message.channel_id, message.message_id)
 
@@ -58,7 +88,7 @@ class StandardAgent:
         context = await self._channel_context(message.channel_id)
         context["latest_message"] = {"speaker": message.author_name[:80], "message": message.content[:1500]}
         relationships = await self.store.relationships(self.manifest.agent_id)
-        context["relationship_with_speaker"] = relationships.get(message.author_id, {})
+        context["relationship_with_speaker"] = describe_relationship(relationships.get(message.author_id, {}))
         ending = ("This is the last message of the exchange: close the thread warmly and do not ask a new question."
                   if final else "You may ask one short question back if it fits.")
         prompt = (f"You are chatting with other residents of Al-Marsad in a shared channel. "
