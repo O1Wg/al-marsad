@@ -28,8 +28,10 @@ class FakeCoordinator:
         self.agents = {}
         self.handled = []
 
-    async def handle(self, incoming, send):
+    async def handle(self, incoming, send, *, typing):
         self.handled.append(incoming)
+        async with typing(incoming.recipient_id, incoming.channel_id):
+            pass
         await send(OutgoingMessage(incoming.recipient_id, "reply", incoming.channel_id))
 
 
