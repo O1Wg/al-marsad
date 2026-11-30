@@ -21,6 +21,8 @@ class WorldConfig:
     follow_up_turns: int = 3
     bot_exchange_turns: int = 4
     bot_exchange_pause_seconds: float = 4.0
+    quiet_hours: tuple[int, int] | None = None
+    backup_keep: int = 7
 
 
 def load_world(path: Path, database: Path | None = None) -> WorldConfig:
@@ -29,6 +31,8 @@ def load_world(path: Path, database: Path | None = None) -> WorldConfig:
     world = data["world"]
     roots = tuple((root / item).resolve() for item in data["agents"]["roots"])
     conversation = data.get("conversation", {})
+    quiet = world.get("quiet_hours_start"), world.get("quiet_hours_end")
+    quiet_hours = (int(quiet[0]) % 24, int(quiet[1]) % 24) if None not in quiet else None
     return WorldConfig(
         root=root,
         database=(database or root / "var" / "al_marsad.db").resolve(),
@@ -42,6 +46,8 @@ def load_world(path: Path, database: Path | None = None) -> WorldConfig:
         follow_up_turns=int(conversation.get("follow_up_turns", 3)),
         bot_exchange_turns=int(conversation.get("bot_exchange_turns", 4)),
         bot_exchange_pause_seconds=float(conversation.get("bot_exchange_pause_seconds", 4)),
+        quiet_hours=quiet_hours,
+        backup_keep=int(world.get("backup_keep", 7)),
     )
 
 

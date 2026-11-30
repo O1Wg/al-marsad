@@ -8,6 +8,9 @@ from pathlib import Path
 from .models import IncomingMessage, Memory, RelationshipDelta
 
 SCHEMA_VERSION = 2
+# Each character keeps at most this many memories per channel; the least
+# important (then oldest) are dropped first.
+MAX_MEMORIES_PER_CHANNEL = 200
 
 
 class Store:
@@ -66,6 +69,19 @@ class Store:
             db.execute("CREATE INDEX IF NOT EXISTS idx_memories_scope ON memories(agent_id, channel_id)")
             db.execute("INSERT OR REPLACE INTO meta VALUES('schema_version', ?)", (str(SCHEMA_VERSION),))
 
+    async def backup(self, destination: Path) -> None:
+        """Write a consistent copy of the database, even while the app is running."""
+        def copy() -> None:
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            source, target = self._connect(), sqlite3.connect(destination)
+            try:
+                source.backup(target)
+            finally:
+                target.close()
+                source.close()
+        async with self._lock:
+            await asyncio.to_thread(copy)
+
     async def add_message(self, message: IncomingMessage) -> None:
         async with self._lock:
             await asyncio.to_thread(self._add_message_sync, message)
@@ -96,10 +112,25 @@ class Store:
             await asyncio.to_thread(self._add_memory_sync, agent_id, memory, channel_id)
 
     def _add_memory_sync(self, agent_id: str, memory: Memory, channel_id: str) -> None:
+        importance = max(0.0, min(1.0, memory.importance))
         with self._connect() as db:
+            repeated = db.execute(
+                "SELECT id FROM memories WHERE agent_id = ? AND channel_id = ? AND summary = ?",
+                (agent_id, channel_id, memory.summary),
+            ).fetchone()
+            if repeated:
+                db.execute("UPDATE memories SET importance = max(importance, ?) WHERE id = ?",
+                           (importance, repeated["id"]))
+                return
             db.execute(
                 "INSERT INTO memories(agent_id, summary, importance, subject_id, channel_id) VALUES(?, ?, ?, ?, ?)",
-                (agent_id, memory.summary, max(0.0, min(1.0, memory.importance)), memory.subject_id, channel_id),
+                (agent_id, memory.summary, importance, memory.subject_id, channel_id),
+            )
+            db.execute(
+                """DELETE FROM memories WHERE agent_id = ? AND channel_id = ? AND id NOT IN (
+                       SELECT id FROM memories WHERE agent_id = ? AND channel_id = ?
+                       ORDER BY importance DESC, id DESC LIMIT ?)""",
+                (agent_id, channel_id, agent_id, channel_id, MAX_MEMORIES_PER_CHANNEL),
             )
 
     async def memories(self, agent_id: str, limit: int, *, channel_id: str) -> list[str]:

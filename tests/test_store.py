@@ -34,3 +34,19 @@ async def test_personality_evolution_is_gradual_and_bounded(tmp_path: Path):
         await store.evolve_trait("dalil", "warmth", 1.0)
     assert (await store.traits("dalil"))["warmth"] == pytest.approx(0.7)
 
+
+
+@pytest.mark.asyncio
+async def test_repeated_memories_are_merged_and_capped(tmp_path: Path, monkeypatch):
+    from marsad_core import store as store_module
+
+    monkeypatch.setattr(store_module, "MAX_MEMORIES_PER_CHANNEL", 3)
+    store = Store(tmp_path / "test.db")
+    await store.initialize()
+    await store.add_memory("dalil", Memory("a", 0.4), channel_id="c")
+    await store.add_memory("dalil", Memory("a", 0.9), channel_id="c")
+    assert await store.memories("dalil", 10, channel_id="c") == ["a"]
+    for index in range(5):
+        await store.add_memory("dalil", Memory(f"m{index}", 0.3), channel_id="c")
+    kept = await store.memories("dalil", 10, channel_id="c")
+    assert len(kept) == 3 and kept[0] == "a"

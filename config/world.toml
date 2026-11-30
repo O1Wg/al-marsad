@@ -5,6 +5,12 @@ tick_seconds = 60
 initiation_chance = 0.08
 max_context_messages = 24
 max_memories = 8
+# Characters do not start conversations on their own between these hours
+# (24h clock, in the world timezone). Remove both lines to allow any hour.
+quiet_hours_start = 1
+quiet_hours_end = 7
+# How many daily database backups to keep in var/backups (0 turns backups off).
+backup_keep = 7
 
 [discord]
 command_prefix = "!"
