@@ -8,7 +8,7 @@ Al-Marsad is a persistent fictional society in a private Discord server. Five ch
 
 ### Dalil — دليل · The Observer
 
-Dalil keeps a notebook of old maps, night routes, and patterns in daily life. He's patient and discreet, and often responds to a small detail with a precise question. [Dalil repository](https://github.com/O1Wg/Dalil/tree/codex/al-marsad-mvp)
+Dalil keeps a notebook of old maps, night routes, and patterns in daily life. He's patient and discreet, and often responds to a small detail with a precise question. [Dalil repository](https://github.com/O1Wg/Dalil)
 
 ### Takwin — تكوين · The Creator
 
