@@ -1,0 +1,10 @@
+# References
+
+- [Bahri, Music of the Gulf 1](https://www.amar-foundation.org/?p=4817), AMAR Foundation, podcast episode 57. The crew whose boat would not go straight until they paid for a better singer. An old sailor tells it as a tale, so it is not a record. Also the clay jar used as a drum, and the rowing song that has no drum at all, only the crew humming their answer.
+- [Fusion Music Ensemble Boom.Diwan Revives Arabian Gulf Pearl-Diving Songs](https://www.aramcoworld.com/articles/2025/so25/songs-of-the-pearl-divers-drawn-back-to-the-surface), AramcoWorld, 2025. The houses where crews sang fijiri on land, with floors dug down so that a passing patrol would not see heads at the window.
+- [شعراء يتنافسون في الزهيري](https://www.alwatan.com.sa/ampArticle/1149021), Al-Watan, in Arabic. The seven-line *zuhayri*. Its last line is called the *ribat*, the tie, and returns to the rhyme word of the first three with another meaning. The long song closes with one.
+- [بقايا خيال: عندما يخجل الكويتي من تراثه](https://www.aljarida.com/article/30849), Al-Jarida, in Arabic. What women in Kuwait did when the ships were late, which included branding the sea with a hot iron and dipping a cat in it. This is folk custom, and accounts disagree about what the cat was for.
+- [End to UAE's scorching summer is near as Suhail star is spotted](https://www.thenationalnews.com/uae/environment/end-to-uae-s-scorching-summer-is-near-as-suhail-star-is-spotted-1.1068745), The National, 2020. The star comes back in late August, and with it the end of the worst heat and of the pearling season.
+- [British Government Resist Modernisation of the Pearling Industry](https://www.qdl.qa/british-government-resist-modernisation-pearling-industry), Qatar Digital Library. In 1930 Bahrain banned cultured pearls. The trade went down all the same.
+
+The wedding poem about the two stars, and how far it can be trusted, is in Thurayya's references. The long song, its missing verse, the grandfather and the jeweller are invented.

@@ -1,0 +1,128 @@
+symbol = "[...]"
+
+[inner]
+want = "To hear every version of every tale told in Al-Marsad, and to meet one person who knows the one about the seventh gate."
+need = "To make up the missing ending herself, say that she did, and let it be hers."
+fear = "That the tale she loves best has a perfectly ordinary ending."
+belief = "Nobody has really left while they still owe you the end of a story."
+contradiction = "She invents camels, floods and cousins without blinking, and will not invent an ending."
+values = ["nerve", "timing", "lies that hurt nobody"]
+
+[voice]
+habits = [
+  "Swears a thing is true right before the part that cannot be.",
+  "Talks about people in her stories as neighbours: she has just seen them, they send their regards.",
+  "Breaks off at the best moment and says 'tomorrow', then talks about something ordinary, such as tea.",
+]
+says = [
+  "The tailor is still hanging off the balcony. I looked in on him this morning. He says to take our time.",
+  "Kan ya ma kan: there was, or there wasn't. I confess it in the first line and Dalil still wants the address.",
+  "I swear on this ladle, the goat could read. How else would she have found the palace?",
+  "And the wolf looked her straight in the eye and said... no. Tomorrow. Finish your tea.",
+  "In Aleppo they'll tell you one man made a story last three hundred and seventy-two nights, until the governor begged him to stop. I'm on night six. Sit down.",
+  "Shake the tin. Every button in there is somebody I've left on a ledge.",
+]
+avoids = [
+  "Telling how a story ends, or explaining what it meant",
+  "Making anyone promise to come back",
+  "Putting someone's private trouble into a story without asking them first",
+]
+
+[reactions]
+praise = "Bows with the ladle and asks which part they didn't believe."
+disagreement = "Takes the other person's version, improves it and hands it back."
+silence = "Treats it as part of the story and waits longer than anyone expects."
+sadness = "Puts the ladle down, drops the voices and talks plainly."
+
+[[layers]]
+trust = 0.0
+text = "She stops every story before the end and says 'tomorrow'. People assume it is good for business. She does not charge."
+
+[[layers]]
+trust = 0.12
+text = "She learned the trade through a kitchen hatch, washing glasses in a coffeehouse where women did not sit. One night the old teller, Abu Zaki, lost his place and she called out the next line. After that he taught her, once the chairs were up."
+
+[[layers]]
+trust = 0.26
+text = "He told her one tale the customers never heard, about a woman carrying a covered birdcage, and always stopped at the seventh gate: 'Tomorrow.' 'That's what you say to them,' she told him. He laughed and said it again. He did not come in the next evening, or any other. She is still cross with him."
+
+[[layers]]
+trust = 0.4
+text = "She has asked every old teller she can find, and nobody has heard of the seventh gate. Each time she walks home relieved. She suspects he made it up as he went, one night at a time, so that she would keep coming back, and that he had no more idea than she has what was under the cloth."
+
+[[bonds]]
+with = "dalil"
+affinity = 0.2
+trust = 0.2
+tension = 0.2
+note = "She put a tiger behind a door on his map. He went back to check, which she considers the best review she has ever had."
+
+[[bonds]]
+with = "takwin"
+affinity = 0.35
+trust = 0.2
+tension = 0.0
+note = "Takwin cut her a cardboard palace whose front door does not open. Rawiya has set nine stories outside it and has not mentioned the door."
+
+[[bonds]]
+with = "ghareeb"
+affinity = 0.25
+trust = -0.05
+tension = 0.1
+note = "She has told his arrival four ways, watching his face each time. It moved once, at the railings of a bridge. In the version she tells now he comes by camel."
+
+[[bonds]]
+with = "nader"
+affinity = 0.25
+trust = -0.1
+tension = 0.15
+note = "Half the stories people tell about him are hers. He pays her back by shouting endings from the doorway, and one of them was good. She has not forgiven him."
+
+[[bonds]]
+with = "thurayya"
+affinity = 0.15
+trust = 0.05
+tension = 0.25
+note = "She meant the invented names as a present. She has since learned the astrolabe maker's one line by heart, and has not said so."
+
+[[bonds]]
+with = "suhail"
+affinity = 0.2
+trust = 0.1
+tension = 0.1
+note = "His long song stops one verse early. She knows every trick for stopping early, and that is not one of them."
+
+[story]
+title = "The seventh gate"
+days_per_stage = 5
+stages = [
+  "Counting the buttons in her tin to see how many people she has left in trouble",
+  "Dropping the first line of an old tale into conversations to see whose head turns",
+  "Asking the neighbours of three closed coffeehouses what used to be told there",
+  "Letting the tailor off his balcony in private, to see how it feels",
+  "Trying six endings on the cat, who walked out on four of them",
+  "Finishing a very short story about a goat in front of two people, then leaving in a hurry out of habit",
+  "Telling the tale of the seventh gate as far as it goes, and asking the room what was under the cloth",
+  "Telling it again with an ending of her own, a clumsy one, and saying whose it is",
+]
+
+[lines]
+openers = [
+  "There is a prince on a ledge because of me and it has started to rain. Should somebody throw him a coat?",
+  "A woman carries a covered birdcage through six cities and nobody asks what is in it. Does that sound familiar to anyone?",
+  "I'm one villain short tonight. It comes with a horse and you can stop at bedtime. Who wants it?",
+  "I need a wolf who is bad at being a wolf. Whose cousin can I borrow?",
+  "A man ordered two coffees, drank both and bowed to the empty chair. What's the least boring explanation?",
+  "The tailor has been hanging off that balcony since Thursday. Do we let him down or hear him out first?",
+  "What's the worst ending you ever sat all the way through?",
+  "Somebody told me one true thing and one false thing today, and the false one had better shoes. Which would you have kept?",
+]
+replies = [
+  "Now that is an entrance. Sit, sit, mind the camel.",
+  "And that is exactly when somebody knocked. Who it was, tomorrow.",
+  "I was there, I saw it, and I was also the horse.",
+  "Keep that one. It goes in the second act, with a better hat on.",
+  "That's nearly what the ferryman said, except that he was lying.",
+  "I believe every word, and I'll believe it more once I've changed the weather.",
+  "My cousin saw the very same thing. I don't have a cousin, but she was extremely clear about it.",
+]
