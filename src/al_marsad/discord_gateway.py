@@ -20,14 +20,6 @@ from .maintenance import in_quiet_hours
 
 log = logging.getLogger("al_marsad")
 
-ONLINE_SYMBOLS = {
-    "dalil": "[+N+]",
-    "takwin": "[<*>]",
-    "ghareeb": "[>--]",
-    "layan": "[<3]",
-    "burhan": "[(?)]",
-}
-
 
 @dataclass(slots=True)
 class BotBinding:
@@ -69,12 +61,15 @@ class DiscordSociety:
         async def on_ready() -> None:
             if binding.client.user:
                 self.bot_user_ids[binding.client.user.id] = binding.agent_id
-                symbol = ONLINE_SYMBOLS.get(binding.agent_id, "[+]")
-                print(f"{symbol} {binding.agent_id} online as {binding.client.user}")
+                print(f"{self._symbol(binding.agent_id)} {binding.agent_id} online as {binding.client.user}")
 
         @binding.client.event
         async def on_message(message: discord.Message) -> None:
             await self.on_discord_message(binding, message)
+
+    def _symbol(self, agent_id: str) -> str:
+        depth = getattr(self.coordinator.agents[agent_id].manifest, "depth", None)
+        return (depth.symbol if depth else "") or "[+]"
 
     def _addresses_no_one(self, message: discord.Message, bot_user: discord.abc.User) -> bool:
         """True when a server message has no mentions and is not a reply to someone else."""
@@ -169,26 +164,45 @@ class DiscordSociety:
         await channel.send(outgoing.content, reference=reference,
                            allowed_mentions=discord.AllowedMentions.none())
 
+    def _social_cast(self) -> set[str]:
+        """Characters who are online and may write in the social channel right now.
+
+        Everyone else must stay out of an exchange: their lines would be remembered
+        and answered without ever appearing in Discord.
+        """
+        cast = set()
+        for agent_id, binding in self.bindings.items():
+            if binding.client.is_closed() or not binding.client.is_ready():
+                continue
+            channel = self._channel_for(agent_id, self.social_channel_id)
+            guild = getattr(channel, "guild", None)
+            allowed = channel.permissions_for(guild.me) if guild else None
+            if channel is not None and (allowed is None or (allowed.view_channel and allowed.send_messages)):
+                cast.add(agent_id)
+        return cast
+
     async def _autonomous_loop(self) -> None:
         if not self.social_channel_id:
             return
-        while all(not binding.client.is_closed() for binding in self.bindings.values()):
+        # Runs while anyone is online, so one rejected token does not silence the others.
+        while any(not binding.client.is_closed() for binding in self.bindings.values()):
             await asyncio.sleep(self.tick_seconds)
             if in_quiet_hours(datetime.now(self.timezone), self.quiet_hours):
                 continue
-            if (all(binding.client.is_ready() for binding in self.bindings.values())
-                    and self.coordinator.random.random() < self.initiation_chance):
-                try:
-                    posted = await self.coordinator.initiate(
-                        self.social_channel_id, self.send,
-                        turns=self.exchange_turns, pause_seconds=self.exchange_pause_seconds,
-                        typing=self.typing,
-                    )
-                except Exception:  # keep the loop alive after a failed exchange
-                    log.exception("Social channel exchange failed")
+            try:
+                cast = self._social_cast()
+                if not cast or self.coordinator.random.random() >= self.initiation_chance:
                     continue
-                if posted:
-                    print(f"[~] Social channel exchange finished after {posted} messages")
+                posted = await self.coordinator.initiate(
+                    self.social_channel_id, self.send,
+                    turns=self.exchange_turns, pause_seconds=self.exchange_pause_seconds,
+                    typing=self.typing, cast=cast,
+                )
+            except Exception:  # keep the loop alive after a failed exchange
+                log.exception("Social channel exchange failed")
+                continue
+            if posted:
+                print(f"[~] Social channel exchange finished after {posted} messages")
 
     async def _start_bot(self, binding: BotBinding) -> None:
         try:
@@ -201,10 +215,16 @@ class DiscordSociety:
         except discord.PrivilegedIntentsRequired:
             print(f"[!] {binding.agent_id}: Enable Message Content Intent in the "
                   "Discord Developer Portal and restart.", file=sys.stderr)
+        except Exception:  # one character's trouble must not take the others offline
+            log.exception("%s went offline", binding.agent_id)
 
     async def run(self) -> None:
         if not self.bindings:
             raise RuntimeError("No Discord tokens configured; use --offline or set character token variables")
+        absent = [agent.manifest.display_name for agent in self.coordinator.agents.values()
+                  if agent.manifest.agent_id not in self.bindings]
+        if absent:
+            print(f"[ ] Not on Discord yet, no token in .env: {', '.join(absent)}")
         society_task = asyncio.create_task(self._autonomous_loop())
         bot_tasks = [asyncio.create_task(self._start_bot(binding)) for binding in self.bindings.values()]
         try:

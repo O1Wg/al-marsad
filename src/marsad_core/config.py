@@ -4,6 +4,7 @@ import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 
+from .depth import load_depth
 from .interface import AGENT_INTERFACE_VERSION, AgentManifest
 
 
@@ -29,7 +30,11 @@ def load_world(path: Path, database: Path | None = None) -> WorldConfig:
     data = tomllib.loads(path.read_text(encoding="utf-8"))
     root = path.parent.parent.resolve()
     world = data["world"]
-    roots = tuple((root / item).resolve() for item in data["agents"]["roots"])
+    roots = [_character_root(root, item) for item in data["agents"]["roots"]]
+    # Characters that live in this repository need no entry in world.toml.
+    for file in sorted((root / "characters").glob("*/agent.toml")):
+        if file.parent.resolve() not in roots:
+            roots.append(file.parent.resolve())
     conversation = data.get("conversation", {})
     quiet = world.get("quiet_hours_start"), world.get("quiet_hours_end")
     quiet_hours = (int(quiet[0]) % 24, int(quiet[1]) % 24) if None not in quiet else None
@@ -41,7 +46,7 @@ def load_world(path: Path, database: Path | None = None) -> WorldConfig:
         initiation_chance=float(world["initiation_chance"]),
         max_context_messages=int(world["max_context_messages"]),
         max_memories=int(world["max_memories"]),
-        agent_roots=roots,
+        agent_roots=tuple(roots),
         follow_up_seconds=float(conversation.get("follow_up_seconds", 90)),
         follow_up_turns=int(conversation.get("follow_up_turns", 3)),
         bot_exchange_turns=int(conversation.get("bot_exchange_turns", 4)),
@@ -51,14 +56,32 @@ def load_world(path: Path, database: Path | None = None) -> WorldConfig:
     )
 
 
-def load_manifest(repo_root: Path) -> AgentManifest:
+def _character_root(root: Path, item: str) -> Path:
+    """Find a character folder named in world.toml, also when root is a Git worktree.
+
+    A worktree lies elsewhere on the disk, and "../dalil" means the folder beside the main checkout.
+    """
+    folder, link = (root / item).resolve(), root / ".git"
+    if folder.exists() or not link.is_file():
+        return folder
+    # The link names <main checkout>/.git/worktrees/<name>.
+    git_folder = (root / link.read_text(encoding="utf-8").removeprefix("gitdir:").strip()).resolve()
+    if git_folder.parent.name != "worktrees":
+        return folder
+    return (git_folder.parents[2] / item).resolve()
+
+
+def load_manifest(repo_root: Path, shared_characters: Path | None = None) -> AgentManifest:
+    """Read a character's definition; its depth file may also live in shared_characters/<id>."""
     data = tomllib.loads((repo_root / "agent.toml").read_text(encoding="utf-8"))["agent"]
     version = str(data["interface_version"])
     if version.split(".", 1)[0] != AGENT_INTERFACE_VERSION.split(".", 1)[0]:
         raise ValueError(f"Unsupported agent interface {version} in {repo_root}")
+    agent_id = str(data["id"])
+    depth_folders = [repo_root] + ([shared_characters / agent_id] if shared_characters else [])
     return AgentManifest(
         interface_version=version,
-        agent_id=str(data["id"]),
+        agent_id=agent_id,
         display_name=str(data["display_name"]),
         arabic_name=str(data["arabic_name"]),
         role=str(data["role"]),
@@ -70,5 +93,6 @@ def load_manifest(repo_root: Path) -> AgentManifest:
         memory_threshold=float(data.get("memory_threshold", 0.65)),
         baseline_traits=tuple((str(name), float(value)) for name, value in data.get("traits", {}).items()),
         repo_root=repo_root,
+        depth=load_depth(*depth_folders),
     )
 

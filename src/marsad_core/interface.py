@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol, runtime_checkable
 
+from .depth import Depth
 from .models import IncomingMessage, Memory, OutgoingMessage, RelationshipDelta
 
 AGENT_INTERFACE_VERSION = "1.0"
@@ -24,6 +25,7 @@ class AgentManifest:
     memory_threshold: float
     baseline_traits: tuple[tuple[str, float], ...]
     repo_root: Path
+    depth: Depth = Depth()
 
 
 @runtime_checkable

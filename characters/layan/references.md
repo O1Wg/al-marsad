@@ -1,0 +1,10 @@
+# References for Layan
+
+The beekeeper, the piano tuner and their letters are invented. These sources stand behind them.
+
+- [The Ring of the Dove, by Ibn Hazm, Arabic text](https://raw.githubusercontent.com/OpenITI/0475AH/master/data/0456IbnHazm/0456IbnHazm.TawqHamama/0456IbnHazm.TawqHamama.JK009337-ara1). An eleventh-century book about love. Its chapter on letters mentions someone who lived close to his beloved, could visit, and went on writing because he enjoyed it. He is in one of her openers. The story is Ibn Hazm's own report and cannot be checked.
+- [Al-Washsha and the Poetics of Inscribed Objects, JAOS](https://www.lockwoodonlinejournals.com/index.php/jaos/article/view/1087). History. Refined people in Abbasid times wrote lines of poetry on clothes, cups and fruit. Layan does it to the labels on her jars.
+- [Public letter-writers in Morocco, Al Jazeera, in Arabic](https://www.ajnet.me/misc/2022/1/17/%D8%B9%D9%84%D9%89-%D8%B1%D8%B5%D9%8A%D9%81%D9%8A-%D8%A7%D9%84%D8%B9%D8%B5%D8%B1-%D9%88%D8%A7%D9%84%D8%B4%D8%A7%D8%B1%D8%B9-%D9%83%D8%AA%D8%A7%D8%A8-%D8%B9%D9%85%D9%88%D9%85%D9%8A%D9%88%D9%86). A living trade. They write for other people out in the street, and some used to work near the post office. That is where her old desk stood.
+- [Cyrano de Bergerac, Wikipedia](https://en.wikipedia.org/wiki/Cyrano_de_Bergerac_%28play%29). Fiction. One man writes another man's love letters, and speaking without them goes badly. Her lunch with the beekeeper and the piano tuner comes from this, without the rivalry or the disguise.
+- [To a Woman He Never Met, Al Jadid](https://aljadid.com/node/2418). History. Kahlil Gibran and May Ziadeh knew each other only through letters, which also found room for small things such as a new hairstyle. The two correspondents she worked for are strangers in the same way.
+- [هوى, Wiktionary](https://en.wiktionary.org/wiki/%D9%87%D9%88%D9%89). The dictionary puts "to come down" and "love" under one root, which is the point of her joke about the translator who wrote "fondness".

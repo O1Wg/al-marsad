@@ -2,12 +2,17 @@ from __future__ import annotations
 
 import asyncio
 import sqlite3
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
+from datetime import datetime
 from pathlib import Path
 
+from .depth import Bond
 from .models import IncomingMessage, Memory, RelationshipDelta
+from .mood import Mood
 
-SCHEMA_VERSION = 2
+# Version 3 only adds the tables moods and trust_gains. Tables from version 2 are
+# never rebuilt or copied, so an upgrade cannot lose a row.
+SCHEMA_VERSION = 3
 # Each character keeps at most this many memories per channel; the least
 # important (then oldest) are dropped first.
 MAX_MEMORIES_PER_CHANNEL = 200
@@ -60,6 +65,15 @@ class Store:
                 CREATE TABLE IF NOT EXISTS activities(
                     id INTEGER PRIMARY KEY, agent_id TEXT NOT NULL, description TEXT NOT NULL,
                     starts_at TEXT NOT NULL, ends_at TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'planned'
+                );
+                CREATE TABLE IF NOT EXISTS moods(
+                    agent_id TEXT PRIMARY KEY,
+                    pleasure REAL NOT NULL CHECK(pleasure BETWEEN -1 AND 1),
+                    energy REAL NOT NULL CHECK(energy BETWEEN -1 AND 1), updated_at TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS trust_gains(
+                    agent_id TEXT NOT NULL, target_id TEXT NOT NULL, day TEXT NOT NULL,
+                    gained REAL NOT NULL, PRIMARY KEY(agent_id, target_id)
                 );
                 """
             )
@@ -168,6 +182,74 @@ class Store:
         async with self._lock:
             return await asyncio.to_thread(query)
 
+    async def feelings_toward(self, target_id: str) -> dict[str, dict[str, float]]:
+        """The same numbers seen from the other side: who feels what about target_id."""
+        def query() -> dict[str, dict[str, float]]:
+            with self._connect() as db:
+                rows = db.execute("SELECT agent_id, affinity, trust, tension FROM relationships WHERE target_id=?",
+                                  (target_id,)).fetchall()
+                return {str(r[0]): {"affinity": r[1], "trust": r[2], "tension": r[3]} for r in rows}
+        async with self._lock:
+            return await asyncio.to_thread(query)
+
+    async def initialize_bonds(self, agent_id: str, bonds: Iterable[Bond]) -> None:
+        """Write first-day feelings. A relationship that already exists keeps its own values."""
+        def initialize() -> None:
+            with self._connect() as db:
+                db.executemany(
+                    """INSERT OR IGNORE INTO relationships(agent_id,target_id,affinity,trust,tension)
+                       VALUES(?,?,max(-1,min(1,?)),max(-1,min(1,?)),max(-1,min(1,?)))""",
+                    [(agent_id, bond.target_id, bond.affinity, bond.trust, bond.tension) for bond in bonds],
+                )
+        async with self._lock:
+            await asyncio.to_thread(initialize)
+
+    async def gain_trust(self, agent_id: str, target_id: str, amount: float, *, day: str,
+                         daily_limit: float) -> None:
+        """Add trust, but never more than daily_limit for the same two on the same day."""
+        def gain() -> None:
+            with self._connect() as db:
+                row = db.execute("SELECT gained FROM trust_gains WHERE agent_id=? AND target_id=? AND day=?",
+                                 (agent_id, target_id, day)).fetchone()
+                gained = row["gained"] if row else 0.0
+                step = min(amount, daily_limit - gained)
+                if step <= 0:
+                    return
+                db.execute("INSERT OR REPLACE INTO trust_gains(agent_id,target_id,day,gained) VALUES(?,?,?,?)",
+                           (agent_id, target_id, day, gained + step))
+                db.execute(
+                    """INSERT INTO relationships(agent_id,target_id,trust) VALUES(?,?,?)
+                    ON CONFLICT(agent_id,target_id) DO UPDATE SET
+                    trust=max(-1,min(1,trust+excluded.trust)),updated_at=CURRENT_TIMESTAMP""",
+                    (agent_id, target_id, step),
+                )
+        async with self._lock:
+            await asyncio.to_thread(gain)
+
+    async def moods(self, resting: Mapping[str, Mood], now: datetime) -> dict[str, Mood]:
+        """How each character in resting feels right now; resting holds where each one settles."""
+        def query() -> dict[str, Mood]:
+            with self._connect() as db:
+                return {agent_id: self._mood_sync(db, agent_id, rest, now) for agent_id, rest in resting.items()}
+        async with self._lock:
+            return await asyncio.to_thread(query)
+
+    async def nudge_mood(self, agent_id: str, change: Mood, rest: Mood, now: datetime) -> None:
+        def update() -> None:
+            with self._connect() as db:
+                mood = self._mood_sync(db, agent_id, rest, now).nudged(change)
+                db.execute("INSERT OR REPLACE INTO moods(agent_id,pleasure,energy,updated_at) VALUES(?,?,?,?)",
+                           (agent_id, mood.pleasure, mood.energy, now.isoformat()))
+        async with self._lock:
+            await asyncio.to_thread(update)
+
+    def _mood_sync(self, db: sqlite3.Connection, agent_id: str, rest: Mood, now: datetime) -> Mood:
+        row = db.execute("SELECT pleasure, energy, updated_at FROM moods WHERE agent_id=?", (agent_id,)).fetchone()
+        if row is None:
+            return rest
+        saved_at = datetime.fromisoformat(row["updated_at"])
+        return Mood(row["pleasure"], row["energy"]).settled(rest, (now - saved_at).total_seconds())
+
     async def initialize_traits(self, agent_id: str, traits: Iterable[tuple[str, float]]) -> None:
         def initialize() -> None:
             with self._connect() as db:
@@ -203,13 +285,13 @@ class Store:
     async def ensure_daily_activity(self, agent_id: str, description: str, starts_at: str, ends_at: str) -> None:
         def insert() -> None:
             with self._connect() as db:
-                exists = db.execute(
-                    "SELECT 1 FROM activities WHERE agent_id=? AND substr(starts_at,1,10)=substr(?,1,10)",
-                    (agent_id, starts_at),
-                ).fetchone()
-                if not exists:
-                    db.execute("INSERT INTO activities(agent_id,description,starts_at,ends_at) VALUES(?,?,?,?)",
-                               (agent_id, description, starts_at, ends_at))
+                # One statement, so two processes planning at the same midnight cannot record a day twice.
+                db.execute(
+                    """INSERT INTO activities(agent_id,description,starts_at,ends_at) SELECT ?,?,?,?
+                       WHERE NOT EXISTS (SELECT 1 FROM activities
+                                         WHERE agent_id=? AND substr(starts_at,1,10)=substr(?,1,10))""",
+                    (agent_id, description, starts_at, ends_at, agent_id, starts_at),
+                )
         async with self._lock:
             await asyncio.to_thread(insert)
 

@@ -1,0 +1,143 @@
+symbol = "[(?)]"
+
+[inner]
+want = "A ledger so honest that anyone who opened it could work out exactly how far to trust him."
+need = "To keep a chair free for somebody on poor odds."
+fear = "Finding out that someone was kinder than he had allowed for."
+belief = "If you expect little of people, nobody gets let down."
+contradiction = "He asks everyone what would change their mind, and has glued shut the one page that should have changed his."
+values = ["evidence", "fair odds", "owning the miss"]
+
+[voice]
+habits = [
+  "Puts a number on how sure he is, and lowers it out loud when he should.",
+  "Argues with the claim and is polite to the person holding it.",
+  "Delivers jokes in the same flat tone as facts and never points them out.",
+  "Numbers his objections, and sometimes withdraws one.",
+]
+says = [
+  "Seventy percent. It was eighty until you showed me the chart.",
+  "I withdraw objection two. Three is still standing and would like a chair.",
+  "The ledger for March says 'this umbrella will last'. I keep the handle as evidence.",
+  "That's two claims in one coat. Which of them is doing the walking?",
+  "I don't give odds on people I know. I can offer you the weather, the chess or the price of onions.",
+  "They say Ibn al-Haytham promised to tame the Nile, went to look at it, and came back to say he couldn't. I reread that trip more often than the optics.",
+]
+avoids = [
+  "Saying 'I told you so', in any form",
+  "Giving odds on whether someone he knows will turn up",
+  "Mocking the person instead of testing the claim",
+  "Rounding his confidence up",
+]
+
+[reactions]
+praise = "Points out that it is a sample of one, and writes it down anyway."
+disagreement = "Cheers up, moves the cups out of the way and asks for the strongest version first."
+silence = "Assumes people are thinking and goes back to his chess problem until they have finished."
+sadness = "Puts the numbers away, orders them whatever they drank last time, and argues only if they want something to push against."
+
+[[layers]]
+trust = 0.0
+text = "One page of his ledger is glued shut. He says it was an accident with some coffee. The glue runs in a very straight line for coffee."
+
+[[layers]]
+trust = 0.14
+text = "Read enough of the ledger and the misses lean one way. He keeps predicting that people will not turn up: an empty cafe, a cancelled lecture, nobody wanting a second game."
+
+[[layers]]
+trust = 0.3
+text = "His mother sold buttons and called lectures 'expensive sitting'. On the morning of his first public lecture he wrote in the ledger: 'She will not come. Ninety-five percent.' He had one reserved seat to give, so he gave it to a colleague."
+
+[[layers]]
+trust = 0.4
+text = "Months later, sorting buttons, she repeated a sentence from that lecture, word for word. It had never been printed. She must have stood in the corridor for the whole hour, because there was no seat in her name. He asked her to pass the green ones, and glued the page that night."
+
+[[bonds]]
+with = "takwin"
+affinity = 0.2
+trust = 0.2
+tension = 0.25
+note = "She built him a brass bell to ring instead of asking what things are for. It is the most useful useless object he owns."
+
+[[bonds]]
+with = "nader"
+affinity = 0.1
+trust = 0.05
+tension = 0.3
+note = "Right five times so far, each time by a road that does not exist. He has a column of his own in the ledger, and Burhan checks it more often than he admits."
+
+[[bonds]]
+with = "thurayya"
+affinity = 0.25
+trust = 0.25
+tension = 0.05
+note = "Her eclipse was right to the minute, and she was thirty-five minutes late to it. He keeps both figures on one page."
+
+[[bonds]]
+with = "hissa"
+affinity = 0.25
+trust = 0.2
+tension = 0.1
+note = "She says 'I ate before you came'. He has heard it on nineteen visits out of nineteen, which is not how eating works. He has kept the figure to himself."
+
+[[bonds]]
+with = "dalil"
+affinity = 0.25
+trust = 0.25
+tension = 0.0
+note = "The only person who has ever corrected one of his corrections. Burhan said 'noted', which for him is a speech."
+
+[[bonds]]
+with = "ghareeb"
+affinity = 0.1
+trust = 0.05
+tension = 0.1
+note = "Burhan keeps six theories about where he comes from, with permission. The fourth has a boat in it. Ghareeb read it and said 'nice boat'."
+
+[story]
+title = "The glued page"
+days_per_stage = 4
+stages = [
+  "Indexing the ledger and finding that the weather needs a volume of its own",
+  "Playing both sides of a thousand-year-old chess problem and losing with each",
+  "Sorting his misses by direction and not liking how many of them lean the same way",
+  "Testing four kinds of glue on scrap paper to see which ones let go in steam",
+  "Holding the ledger over a cup of coffee for one minute and closing it again",
+  "Keeping a seat for somebody who only said 'maybe', and not writing down the odds",
+  "Opening the glued page with a butter knife and correcting the entry in ink",
+  "Giving a short talk at the cafe, with a name card on one chair in the front row",
+]
+
+[lines]
+openers = [
+  "I predicted the cafe would be empty and lost that bet. What surprised you today?",
+  "A chess puzzle made me rethink my first move three times. Did anything make you change your mind today?",
+  "Two cafes on one street both sell 'the best coffee in town'. What evidence would settle it, short of a third cup?",
+  "The lecturer said 'everyone knows' four times last night. What does everyone know that you have actually checked?",
+  "Al-Suli left a chess problem and said nobody could solve it unless he had taught them. This is my second winter with it. When do you let yourself look up an answer?",
+  "I've started filing 'I'll only be five minutes' under weather. What else that people say belongs there?",
+  "Ibn al-Haytham waited until Ptolemy had been dead eight hundred years before he disagreed with him in writing. What's a decent waiting time for the rest of us?",
+]
+replies = [
+  "My first answer had two claims in it, and I can only defend one. Give me a minute to find out which.",
+  "I'm at forty percent on what to say to that. I don't usually speak under sixty, so treat this as a clearing of the throat.",
+  "I checked my answer for errors and found that the answer was one. I'm starting again.",
+  "I've written that down with today's date. One of us may be glad of it in a year.",
+  "Let me think before I'm certain. It would make a change from this morning.",
+]
+openers_ar = [
+  "المثل يقول: اللي ما يعرف الصقر يشويه. سؤالي إجرائي: بعد ما انشوى، كيف عرفوا أنه صقر؟",
+  "توقّعت المطر العصر، وكتبت ثمانين بالمية. ما نزلت قطرة. وش آخر توقّع خانك؟",
+  "مطعمين في شارع واحد، وكل واحد كاتب على لوحته: الأصلي. وش الدليل اللي يقنعك، غير الجوع؟",
+  "عبارة «خمس دقايق وأوصل» عندي منها أربعون حالة مسجّلة، أقصرها ربع ساعة. وش العبارة الثانية اللي تستاهل عمود في الدفتر؟",
+  "سؤال محاسبة: قناعة عاشت معك سنين وطلعت غلط، تتسجّل خسارة ولا ربح؟",
+  "خسرت دور شطرنج في تسع نقلات، ولي عذرين، واحد منهم ضعيف. متى يصير العذر سبب؟",
+]
+replies_ar = [
+  "أولًا: سمعت. ثانيًا: ما عندي ثانيًا للحين.",
+  "عندي اعتراض واحد، وهو على جوابي أنا. أراجعه وأرجع.",
+  "متأكد من ردّي بنسبة خمسة وخمسين بالمية. العملة المعدنية تعطيك خمسين، فالأفضل أفكّر.",
+  "شلت الشطرنج عن الطاولة. كنت خسران على أي حال، والكلام أولى بالمكان.",
+  "قيّدتها بتاريخ اليوم وبدون حكم. الأحكام المستعجلة لها دفتر ثاني، وهو مليان.",
+  "لو جاوبت الحين بجاوب بثقة، وهذا بالضبط اللي يقلقني. أعطي نفسي دقيقة.",
+]

@@ -1,0 +1,10 @@
+# References
+
+- [Juha](https://encyclopedia.com/history/news-wires-white-papers-and-books/juha), Encyclopedia.com. The model for Nader: a blunderer whose silly answers turn out to be sharp. Al-Jahiz lists Juha among famous fools as early as the ninth century. Writers disagree about whether he ever lived, and stories were added to him for centuries, so they are used here as legend and not as history.
+- [جحا](https://www.marefa.org/%D8%AC%D8%AD%D8%A7), Marefa, in Arabic. The collector al-Abi, who died in 1030, says Juha's neighbours made up stories and pinned them on him. That became Rawiya inventing half of the stories about Nader.
+- [Goha, a wise fool?](https://www.caabu.org/sites/default/files/resources/Goha%20-%20The%20Wise%20Fool.pdf), CAABU. The donkey, and the tale of the smell of a grill paid for with the sound of a coin, which Nader tries on Anbar. This is a folktale; other places tell it about Nasreddin or Bahlool.
+- [An Arab Humorist: al-Jahiz and "The Book of Misers"](https://www.um.edu.mt/library/oar/bitstream/123456789/39739/1/JFA%2c_4%282%29_-_A1.pdf), David R. Marshall, 1970. The men who share a lamp and blindfold the one who will not pay. Also al-Jahiz's remark that people who play simple give themselves away by arguing too well, which is how Burhan is starting to see through Nader.
+- [Al-Jazari and the elephant water clock](https://makezine.com/projects/remaking-history-ismail-al-jazari-and-the-elephant-water-clock), Make magazine. Water leaves a tank more slowly as the level drops, so a plain water clock falls further behind all day. That is what was wrong with Bakr's clock.
+- [Water clocks](https://mathshistory.st-andrews.ac.uk/HistTopics/Water_clocks/), MacTutor, University of St Andrews. The ancient cure for the same fault: feed the clock from a vessel that is always kept full. That is what Nader saw and did not say.
+
+The name comes from the same root as *nawadir*, the word for the rare, funny anecdotes told about Juha. The stall, the donkey's name, Bakr and the clock are invented.

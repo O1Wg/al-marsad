@@ -34,7 +34,7 @@ def main() -> int:
 
     activity = {
         "details": "Building Al-Marsad",
-        "state": "A fictional society with five characters",
+        "state": "A small fictional society on Discord",
         "start": int(time.time()),
         "buttons": [{"label": "View Al-Marsad on GitHub", "url": "https://github.com/O1Wg/al-marsad"}],
     }
