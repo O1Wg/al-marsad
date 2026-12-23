@@ -2,11 +2,13 @@ from __future__ import annotations
 
 import asyncio
 import json
+import math
+import os
 import random
 import urllib.error
 import urllib.request
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Protocol
 
 
@@ -53,7 +55,49 @@ _DEFAULT_DIALOGUE = (
 )
 
 
+# Without num_ctx Ollama picks the window from the graphics card and from a slider in its
+# own app, and a large one can fill the memory of a small computer. 4096 is its default
+# below 24 GiB of video memory: https://docs.ollama.com/context-length
+DEFAULT_NUM_CTX = 4096
+# In a smaller window the longest character descriptions leave no room for the conversation.
+MIN_NUM_CTX = 3072
+REPLY_TOKENS = 200
+# The model's chat template wraps both texts in markers of its own.
+TEMPLATE_TOKENS = 50
+
+
+def _num_ctx() -> int:
+    """Read when a provider is built, because .env is loaded after this module is imported."""
+    value = os.getenv("MARSAD_OLLAMA_NUM_CTX", "").strip()
+    if not value:
+        return DEFAULT_NUM_CTX
+    if not value.isdecimal():
+        raise ValueError(f"MARSAD_OLLAMA_NUM_CTX must be a whole number of tokens, not {value!r}")
+    return max(MIN_NUM_CTX, int(value))
+
+
+def estimate_tokens(text: str) -> int:
+    """Guess how many tokens text takes, on the high side.
+
+    Compared with the tokenizer of llama3.2: a token holds 4 or 5 characters of English but
+    only about 2 of Arabic, code and links are mostly symbols, and one emoji takes 2 or 3.
+    """
+    total = 0.0
+    for character in text:
+        if character > "\uffff":  # emoji
+            total += 3
+        elif character > "\x7f":  # Arabic and every other script
+            total += 0.75
+        elif character.isalpha() or character == " ":
+            total += 1 / 3
+        else:  # digits, punctuation, code
+            total += 2 / 3
+    return math.ceil(total)
+
+
 class TextProvider(Protocol):
+    """A provider with a limited window also has fits(); see OllamaProvider."""
+
     async def generate(self, *, system: str, prompt: str, model: str = "") -> str: ...
 
 
@@ -62,6 +106,15 @@ class OllamaProvider:
     base_url: str = "http://127.0.0.1:11434"
     default_model: str = "llama3.2:3b"
     timeout: float = 45.0
+    num_ctx: int = field(default_factory=_num_ctx)
+
+    def fits(self, *, system: str, prompt: str) -> bool:
+        """Tell whether both texts and a full reply stay inside the window.
+
+        Ollama does not complain when they do not. It silently cuts out part of the prompt.
+        """
+        used = estimate_tokens(system) + estimate_tokens(prompt) + TEMPLATE_TOKENS + REPLY_TOKENS
+        return used <= self.num_ctx
 
     async def generate(self, *, system: str, prompt: str, model: str = "") -> str:
         return await asyncio.to_thread(self._generate_sync, system, prompt, model)
@@ -73,10 +126,16 @@ class OllamaProvider:
         with urllib.request.urlopen(f"{self.base_url.rstrip('/')}/api/tags", timeout=3) as response:
             return {entry["name"] for entry in json.load(response)["models"]}
 
+    def _options(self, system: str) -> dict[str, int]:
+        # When a prompt is too long after all, Ollama cuts right behind the first num_keep tokens.
+        # That is 4 unless told otherwise, which would cost the character its description and rules.
+        keep = min(estimate_tokens(system) + TEMPLATE_TOKENS, self.num_ctx // 2)
+        return {"num_ctx": self.num_ctx, "num_keep": keep, "num_predict": REPLY_TOKENS}
+
     def _generate_sync(self, system: str, prompt: str, model: str) -> str:
         body = json.dumps({"model": model or self.default_model, "system": system,
                            "prompt": prompt, "stream": False,
-                           "options": {"num_predict": 200}}).encode()
+                           "options": self._options(system)}).encode()
         request = urllib.request.Request(f"{self.base_url.rstrip('/')}/api/generate", data=body,
                                          headers={"Content-Type": "application/json"})
         with urllib.request.urlopen(request, timeout=self.timeout) as response:
@@ -123,6 +182,11 @@ class FallbackProvider:
         self.primary, self.fallback = primary, fallback
         self.label = label
         self.report = report
+
+    def fits(self, *, system: str, prompt: str) -> bool:
+        """Scripted lines do not depend on the prompt, so only the primary provider sets a limit."""
+        fits = getattr(self.primary, "fits", None)
+        return fits is None or fits(system=system, prompt=prompt)
 
     async def generate(self, *, system: str, prompt: str, model: str = "") -> str:
         reason = "Ollama returned an empty reply"
