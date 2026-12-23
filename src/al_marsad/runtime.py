@@ -21,11 +21,11 @@ async def build_runtime(config: WorldConfig, *, report_provider: bool = False) -
     agents = []
     models = set()
     for root in config.agent_roots:
-        manifest = load_manifest(root)
+        manifest = load_manifest(root, config.root / "characters")
         models.add(manifest.model or ollama.default_model)
-        provider = FallbackProvider(
-            ollama, RuleBasedProvider(agent_id=manifest.agent_id), label=manifest.display_name
-        )
+        scripted = RuleBasedProvider(agent_id=manifest.agent_id, openers=manifest.depth.openers,
+                                     replies=manifest.depth.replies)
+        provider = FallbackProvider(ollama, scripted, label=manifest.display_name)
         agents.append(StandardAgent(manifest, provider, store, context_limit=config.max_context_messages,
                                     memory_limit=config.max_memories))
     if report_provider:

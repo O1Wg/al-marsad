@@ -5,7 +5,7 @@ import json
 import random
 import urllib.error
 import urllib.request
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -87,9 +87,12 @@ class OllamaProvider:
 class RuleBasedProvider:
     """Offline provider that remains functional and deterministic under a seeded RNG."""
 
-    def __init__(self, seed: int | None = None, *, agent_id: str = ""):
+    def __init__(self, seed: int | None = None, *, agent_id: str = "",
+                 openers: Sequence[str] = (), replies: Sequence[str] = ()):
         self.random = random.Random(seed)
-        self.openers, self.replies = _OFFLINE_DIALOGUE.get(agent_id, _DEFAULT_DIALOGUE)
+        default_openers, default_replies = _OFFLINE_DIALOGUE.get(agent_id, _DEFAULT_DIALOGUE)
+        self.openers = tuple(openers) or default_openers
+        self.replies = tuple(replies) or default_replies
         self._last = ""
 
     async def generate(self, *, system: str, prompt: str, model: str = "") -> str:
