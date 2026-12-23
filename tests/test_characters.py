@@ -15,7 +15,9 @@ CHARACTERS = ROOT / "characters"
 CAST = {"dalil", "takwin", "ghareeb", "layan", "burhan",
         "thurayya", "suhail", "rawiya", "nader", "hissa", "anbar"}
 FOLDERS = sorted(path for path in CHARACTERS.iterdir() if path.is_dir())
-COMPLETE = [folder for folder in FOLDERS if (folder / "agent.toml").is_file()]
+CONFIGURED = load_world(ROOT / "config" / "world.toml").agent_roots
+NEWER = [root for root in CONFIGURED
+         if root.name in {"thurayya", "suhail", "rawiya", "nader", "hissa", "anbar"}]
 
 
 @pytest.mark.parametrize("folder", FOLDERS, ids=lambda folder: folder.name)
@@ -24,7 +26,11 @@ def test_depth_file_follows_the_format(folder):
     assert depth_problems(load_depth(folder), folder.name, CAST) == []
 
 
-@pytest.mark.parametrize("folder", COMPLETE, ids=lambda folder: folder.name)
+def test_world_lists_the_whole_cast():
+    assert sorted(root.name for root in CONFIGURED) == sorted(CAST)
+
+
+@pytest.mark.parametrize("folder", NEWER, ids=lambda folder: folder.name)
 def test_newer_character_is_complete(folder):
     manifest = load_manifest(folder)
     assert manifest.agent_id == folder.name
@@ -35,7 +41,7 @@ def test_newer_character_is_complete(folder):
     for name in ("personality.md", "lore.md"):
         text = (folder / name).read_text(encoding="utf-8")
         assert 200 <= len(text) <= 1200, f"{name} should be short enough for a small local model"
-    assert "http" in (folder / "references.md").read_text(encoding="utf-8")
+    assert "http" in (CHARACTERS / folder.name / "references.md").read_text(encoding="utf-8")
 
 
 def test_scripted_lines_are_unique_across_the_cast():
@@ -64,7 +70,8 @@ def test_a_worktree_finds_the_characters_beside_the_main_checkout(tmp_path):
     for folder in (main, worktree):
         (folder / "config").mkdir(parents=True)
         shutil.copy(ROOT / "config" / "world.toml", folder / "config")
-    beside = [tmp_path / name for name in ("dalil", "takwin", "ghareeb", "layan", "burhan")]
+    listed = tomllib.loads((main / "config" / "world.toml").read_text(encoding="utf-8"))["agents"]["roots"]
+    beside = [tmp_path / Path(item).name for item in listed]
     for folder in beside:
         folder.mkdir()
     (worktree / ".git").write_text(f"gitdir: {(main / '.git/worktrees/chat').as_posix()}\n", encoding="utf-8")

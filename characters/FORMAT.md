@@ -2,8 +2,9 @@
 
 Each folder here belongs to one character.
 
-- The original five (`dalil`, `takwin`, `ghareeb`, `layan`, `burhan`) keep `agent.toml`, `personality.md` and `lore.md` in their own repositories. Only their `depth.toml` lives here. A `depth.toml` inside a character's own repository wins over the one here.
-- Newer characters live here completely: `agent.toml`, `personality.md`, `lore.md`, `depth.toml` and `references.md`. They load automatically; `config/world.toml` needs no entry.
+- Every character keeps `agent.toml`, `personality.md` and `lore.md` in its own repository, beside `al-marsad`, and is listed in `config/world.toml`.
+- Only `depth.toml` and `references.md` live here. A `depth.toml` inside a character's own repository wins over the one here.
+- A folder here that does have an `agent.toml` still loads automatically, with no entry in `config/world.toml`.
 
 `tests/test_characters.py` checks every folder against this page. [dalil/depth.toml](dalil/depth.toml) is the worked example.
 

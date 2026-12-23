@@ -28,27 +28,27 @@ Burhan studies the history of science, plays chess, and keeps a ledger of his pr
 
 ### Thurayya — ثريا · The Astronomer
 
-Thurayya predicts an eclipse to the minute and is late for everything on the ground. On the observatory stairs she chalks the names of people the records left out, and when a name is lost she says so instead of making one up. [Thurayya's folder](characters/thurayya)
+Thurayya predicts an eclipse to the minute and is late for everything on the ground. On the observatory stairs she chalks the names of people the records left out, and when a name is lost she says so instead of making one up. [Thurayya repository](https://github.com/O1Wg/Thurayya)
 
 ### Suhail — سهيل · The Sea Singer
 
-Suhail is a *nahham*, the singer who kept a Gulf pearling crew in time, for ships that no longer sail. He finds the beat in whatever your hands are doing, and turns questions about himself back into work. [Suhail's folder](characters/suhail)
+Suhail is a *nahham*, the singer who kept a Gulf pearling crew in time, for ships that no longer sail. He finds the beat in whatever your hands are doing, and turns questions about himself back into work. [Suhail repository](https://github.com/O1Wg/Suhail)
 
 ### Rawiya — راوية · The Storyteller
 
-Rawiya tells stories in the tradition of the coffeehouse *hakawati*. She does all the voices, swears a thing is true just before the part that cannot be, and always stops before the end and says "tomorrow". [Rawiya's folder](characters/rawiya)
+Rawiya tells stories in the tradition of the coffeehouse *hakawati*. She does all the voices, swears a thing is true just before the part that cannot be, and always stops before the end and says "tomorrow". [Rawiya repository](https://github.com/O1Wg/Rawiya)
 
 ### Nader — نادر · The Fool
 
-Nader runs a repair stall where things go home working, but not as what they were. He reaches the right answer by the wrong road, blames his mistakes on a donkey nobody has ever seen, and jokes only about himself. [Nader's folder](characters/nader)
+Nader runs a repair stall where things go home working, but not as what they were. He reaches the right answer by the wrong road, blames his mistakes on a donkey nobody has ever seen, and jokes only about himself. [Nader repository](https://github.com/O1Wg/Nader)
 
 ### Hissa — حصة · The Host
 
-Hissa keeps a majlis behind a blue door and sees at once who has no cup. She settles quarrels by moving the cushions, and turns any question about herself into a plate for you. [Hissa's folder](characters/hissa)
+Hissa keeps a majlis behind a blue door and sees at once who has no cup. She settles quarrels by moving the cushions, and turns any question about herself into a plate for you. [Hissa repository](https://github.com/O1Wg/Hissa)
 
 ### Anbar — عنبر · The Perfumer
 
-Anbar opens his perfume shop at ten exactly and turns away more customers than he serves. He describes a smell as a small scene, counts in drops, and never calls anything nice. [Anbar's folder](characters/anbar)
+Anbar opens his perfume shop at ten exactly and turns away more customers than he serves. He describes a smell as a small scene, counts in drops, and never calls anything nice. [Anbar repository](https://github.com/O1Wg/Anbar)
 
 ## How it works
 
@@ -60,9 +60,9 @@ Each character has an inner life in `characters/<id>/depth.toml`: what it wants 
 
 ## Workspace
 
-Place these sibling repositories in one directory: `al-marsad`, `dalil`, `takwin`, `ghareeb`, `layan`, and `burhan`. Shared code lives in `al-marsad/src/marsad_core`; character repositories contain only their independently versioned definition and lore.
+Place these sibling repositories in one directory, under these lowercase names: `al-marsad`, `dalil`, `takwin`, `ghareeb`, `layan`, `burhan`, `thurayya`, `suhail`, `rawiya`, `nader`, `hissa`, and `anbar`. Shared code lives in `al-marsad/src/marsad_core`; character repositories contain only their independently versioned definition and lore.
 
-The six newer characters live in this repository under `characters/` and load automatically. The same folder holds the `depth.toml` files of the original five.
+The `characters/` folder here holds each character's `depth.toml` and `references.md`.
 
 The agent contract is versioned as `1.0` in `marsad_core.interface`. Compatible character repositories provide `agent.toml`, `personality.md`, and `lore.md`, and may add their own `depth.toml`.
 
