@@ -117,10 +117,26 @@ openers = [
   "My best eyepiece came back smelling of lentils. Which of you has been looking at soup?",
 ]
 replies = [
-  "Keep going, I'm only running up to shut the roof hatch. Louder, please. I'm at stair nineteen.",
-  "I'll put your name beside that, spelled the way you spell it. 'A friend told me' is how people fall out of books.",
-  "That will be my mistake. I don't know yet what the mistake is, but it usually is.",
-  "I think I left my answer on the twelfth stair. Carry on, I'll go back down for it.",
-  "Saturn takes twenty-nine years to go round once, and nobody has ever said a word to him about it.",
+  "Let me shut the roof hatch first. Then I'll sit down on the nineteenth stair and listen properly.",
+  "I came down nine stairs to hear that better. No, ten.",
+  "I had an answer, and it was out by about four degrees. Let me work it again before I say it.",
+  "I think I left my answer on the twelfth stair. I'll go back for it. I'd rather bring the right one.",
+  "Saturn takes twenty-nine years to go round once. Beside that I can spare an evening, and I'm not looking at my watch.",
   "I was on the roof until my own stars went down, so forgive me, I'm running on half a date and the end of the tea.",
+]
+openers_ar = [
+  "القمر طلع البارحة سبع وعشر. لا، سبع وإحدى عشر. أحد شافه غيري؟",
+  "لمّعت آلة رصد قديمة بليمون وملح، وطلع عليها: «صنعة بنت»، والباقي ممسوح. وش نسوي بنص اسم؟",
+  "الكسوف موعده عندي بالدقيقة، وورقة الأغراض ضاعت. مين عليه الفرش ومين عليه القهوة؟",
+  "درج المرصد ثمان وعشرين درجة، وعلى كل درجة اسم أحد نسوه الناس. لو عندنا درجة زيادة، مين يستاهلها؟",
+  "ناس يعدّون الثريا ست نجوم، وناس يحلفون إنها سبع. كم تطلع من سطحكم؟",
+  "طلعت السطح أجيب شي، ولقيت زحل قدامي، ونسيت وش كنت أبي. وش آخر شي رحتوا تجيبونه ورجعتوا بغيره؟",
+]
+replies_ar = [
+  "نزلت تسع درجات عشان أسمع زين. لا، عشر. وهنا أجلس.",
+  "كان عندي جواب، وطلع مايل أربع درجات. أحسبه من جديد قبل أقوله.",
+  "زحل ياخذ تسع وعشرين سنة عشان يكمّل لفّة وحدة. عندي وقت، وساعتي خليتها تحت.",
+  "قفلت فتحة السطح عشان الهوا ما ياكل الكلام. الحين يوصلني كل حرف.",
+  "المنظار على جنب. السما مواعيدها معروفة، وما تزعل إذا تأخرت عليها.",
+  "وصلت متأخرة كالعادة، بس وصلت. الدرج وراي، والليل طويل.",
 ]
