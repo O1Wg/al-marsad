@@ -15,9 +15,11 @@ import pytest
 from marsad_core.agent import StandardAgent
 from marsad_core.coordinator import MAX_TRUST_PER_DAY, Coordinator
 from marsad_core.depth import Bond, Depth, load_depth
+from marsad_core.language import ARABIC_ONLY
 from marsad_core.models import IncomingMessage, OutgoingMessage, RelationshipDelta
 from marsad_core.mood import Mood, describe_mood, resting_mood
 from marsad_core.store import SCHEMA_VERSION, Store
+from marsad_core.words import feeling_of
 
 DALIL_BONDS = load_depth(Path(__file__).resolve().parents[1] / "characters" / "dalil").bonds
 
@@ -476,3 +478,87 @@ async def test_a_version_2_database_is_upgraded_in_place_without_losing_a_row(tm
     assert {bond.target_id for bond in DALIL_BONDS} <= set(feelings)
     assert (await mood_of(coordinator)).pleasure > 0
     assert SCHEMA_VERSION == 3
+
+
+# ---------------- when someone says they feel bad ----------------
+
+@pytest.mark.parametrize("text, feeling", [
+    ("أنا تعبان", "tired"),
+    ("انا تعبانه مره اليوم", "tired"),
+    ("والله تعبان اليوم", "tired"),
+    ("تعبت من الشغل", "tired"),
+    ("أنا تعبان وش أسوي؟", "tired"),
+    ("أحس بتعب", "tired"),
+    ("أنا مُتْعَب جدًا", "tired"),
+    ("أنا حزين", "sad"),
+    ("أشعر بالحزن", "sad"),
+    ("أنا مرة زعلانة", "sad"),
+    ("مرحبا، متضايق شوي", "sad"),
+    ("ضايق صدري", "sad"),
+    ("أنا مهموم شوي", "worried"),
+    ("قلقان من الاختبار", "worried"),
+    ("عندي اختبار وأنا خايف", "worried"),
+    ("أشعر بالقلق", "worried"),
+    ("I'm tired", "tired"),
+    ("I’m so tired today", "tired"),
+    ("im exhausted", "tired"),
+    ("So tired...", "tired"),
+    ("I feel really sad", "sad"),
+    ("I am feeling down", "sad"),
+    ("Hi! I've been a bit worried lately", "worried"),
+    ("I'm not sad, I'm tired", "tired"),
+    # not about the speaker, not now, or not true
+    ("أنا مو تعبان", ""),
+    ("ما تعبت", ""),
+    ("ماني زعلان", ""),
+    ("لست حزينا", ""),
+    ("ما أحس بتعب", ""),
+    ("مو ضايق صدري", ""),
+    ("أنت تعبان؟", ""),
+    ("تعبان؟", ""),
+    ("ليش زعلان", ""),
+    ("هل أنا حزين", ""),
+    ("شفت فيلم حزين", ""),
+    ("أنا شفت فيلم حزين", ""),
+    ("أمي تعبت", ""),
+    ("تعبت أمي اليوم", ""),
+    ("إذا أنا تعبان أنام", ""),
+    ("يقول إني زعلان", ""),
+    ("كيف حالك اليوم؟", ""),
+    ("I'm not tired", ""),
+    ("I am never sad", ""),
+    ("I don't feel sad", ""),
+    ("Are you tired?", ""),
+    ("She is sad", ""),
+    ("What a sad story", ""),
+    ("When I'm tired I drink tea", ""),
+    ("I'm tired of this song", ""),
+    ("", ""),
+])
+def test_a_person_who_feels_bad_is_noticed(text, feeling):
+    assert feeling_of(text) == feeling
+
+
+@pytest.mark.parametrize("reactions", [(), (("sadness", "Offers to walk along."),)])
+async def test_the_prompt_says_that_someone_feels_bad_and_nothing_is_stored(tmp_path, reactions):
+    for name in ("personality.md", "lore.md"):
+        (tmp_path / name).write_text("text", encoding="utf-8")
+    manifest = SimpleNamespace(
+        agent_id="dalil", display_name="Dalil", arabic_name="دليل", role="", style="", model="", repo_root=tmp_path,
+        baseline_traits=(), initiative=0.5, memory_threshold=0.6, depth=Depth(reactions=reactions))
+    store = Store(tmp_path / "test.db")
+    await store.initialize()
+    provider = SimpleNamespace(generate=AsyncMock(return_value="reply"))
+    agent = StandardAgent(manifest, provider, store)
+
+    async def last_line(text):
+        message = IncomingMessage("visitor", "Visitor", text, "majlis")
+        assert await agent.select_memory(message) is None
+        await agent.respond(message)
+        return provider.generate.await_args.kwargs["prompt"].splitlines()[-1]
+
+    noticed = await last_line("أنا تعبان اليوم")
+    assert "they feel tired" in noticed and noticed.endswith(" " + ARABIC_ONLY)
+    assert ('the way Dalil answers sadness: "Offers to walk along."' in noticed) == bool(reactions)
+    assert "they feel" not in await last_line("أنا مو تعبان اليوم")
+    assert "they feel sad" in await last_line("I'm sad")

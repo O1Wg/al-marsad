@@ -10,7 +10,7 @@ from .models import IncomingMessage, Memory, OutgoingMessage, RelationshipDelta
 from .persona import persona_block, unlocked_layers
 from .provider import START_CONVERSATION_PROMPT, TextProvider
 from .store import Store
-from .words import is_hostile, is_kind, is_memorable
+from .words import feeling_of, is_hostile, is_kind, is_memorable
 
 # Adds one more piece of data to the prompt, such as a mood: (channel_id, other_id) -> dict.
 ContextSource = Callable[[str, str | None], Awaitable[dict]]
@@ -117,7 +117,17 @@ class StandardAgent:
         speaker, words = (json.dumps(text, ensure_ascii=False)
                           for text in (message.author_name[:80], message.content[:1500]))
         return (f"\n\n{speaker} says to you now: {words}\n"
-                f"You are {self.manifest.display_name}. {how} {language_rule(message.content)}")
+                f"You are {self.manifest.display_name}. {how} {self._comfort(message)}{language_rule(message.content)}")
+
+    def _comfort(self, message: IncomingMessage) -> str:
+        """Point out that the speaker feels bad, because a small model walks right past it."""
+        feeling = feeling_of(message.content)
+        if not feeling:
+            return ""
+        name = self.manifest.display_name
+        reaction = dict(self.manifest.depth.reactions).get("sadness", "")
+        way = f", the way {name} answers sadness: {json.dumps(reaction, ensure_ascii=False)}" if reaction else "."
+        return f"They have just said that they feel {feeling}, so answer that first, without guessing why{way} "
 
     async def _generate(self, system: str, instructions: str, context: dict, ending: str = "") -> str:
         """Ask the provider, first leaving out the least needed data if the prompt would not fit.
