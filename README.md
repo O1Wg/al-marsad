@@ -60,7 +60,7 @@ Each character has an inner life in `characters/<id>/depth.toml`: what it wants 
 
 ## Workspace
 
-Place these sibling repositories in one directory, under these lowercase names: `al-marsad`, `dalil`, `takwin`, `ghareeb`, `layan`, `burhan`, `thurayya`, `suhail`, `rawiya`, `nader`, `hissa`, and `anbar`. Shared code lives in `al-marsad/src/marsad_core`; character repositories contain only their independently versioned definition and lore.
+Place these sibling repositories in one directory, under these lowercase names: `al-marsad`, `dalil`, `takwin`, `ghareeb`, `layan`, `burhan`, `thurayya`, `suhail`, `rawiya`, `nader`, `hissa`, and `anbar`. All eleven character folders are needed: the program does not start if one is missing. Shared code lives in `al-marsad/src/marsad_core`; character repositories contain only their independently versioned definition and lore.
 
 The `characters/` folder here holds each character's `depth.toml` and `references.md`.
 
