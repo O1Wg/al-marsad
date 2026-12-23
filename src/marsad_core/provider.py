@@ -97,6 +97,14 @@ def estimate_tokens(text: str) -> int:
     return math.ceil(total)
 
 
+def _unquoted(text: str) -> str:
+    """Drop the quotation marks around a whole reply; the model copies them from the message it answers."""
+    closing = {'"': '"', "“": "”", "«": "»"}.get(text[:1])
+    if closing and closing not in text[1:-1]:
+        return text[1:].removesuffix(closing).strip()
+    return text
+
+
 class TextProvider(Protocol):
     """A provider with a limited window also has fits(); see OllamaProvider."""
 
@@ -142,7 +150,7 @@ class OllamaProvider:
                                          headers={"Content-Type": "application/json"})
         with urllib.request.urlopen(request, timeout=self.timeout) as response:
             result = json.loads(response.read())["response"]
-            return result.strip() if isinstance(result, str) else ""
+            return _unquoted(result.strip()) if isinstance(result, str) else ""
 
 
 class RuleBasedProvider:

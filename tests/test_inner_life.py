@@ -427,6 +427,20 @@ def test_ollama_is_told_the_window_and_what_to_keep(monkeypatch):
     assert requests[1]["options"]["num_keep"] == 1024
 
 
+@pytest.mark.parametrize("reply, posted", [
+    ('"It is just resting, you know?"', "It is just resting, you know?"),
+    ('"A reply that was cut off', "A reply that was cut off"),
+    ("«تفضل، القهوة جاهزة.»", "تفضل، القهوة جاهزة."),
+    ('"Fine," he said, "but slower."', '"Fine," he said, "but slower."'),
+    ('He said "fine"', 'He said "fine"'),
+    ('""', ""),
+])
+def test_quotation_marks_around_a_whole_reply_are_dropped(monkeypatch, reply, posted):
+    answer = json.dumps({"response": f" {reply}\n"}).encode()
+    monkeypatch.setattr("urllib.request.urlopen", lambda request, timeout: io.BytesIO(answer))
+    assert OllamaProvider(num_ctx=4096)._generate_sync("You are Nader.", "Hello?", "") == posted
+
+
 @pytest.mark.parametrize("value, window", [(None, 4096), ("", 4096), (" 8192 ", 8192), ("512", 3072)])
 def test_the_window_can_be_set_in_the_environment(monkeypatch, value, window):
     monkeypatch.delenv("MARSAD_OLLAMA_NUM_CTX", raising=False)
