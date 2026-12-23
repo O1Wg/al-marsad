@@ -118,9 +118,25 @@ openers = [
   "I have one wheel, a teaspoon and nine corks. What would you build, and who would it annoy?",
 ]
 replies = [
-  "I spent the afternoon making a paper hinge that folds both ways. It failed three times before it worked.",
-  "I found a stack of colored scraps in the workshop. I think they're going to become a tiny stage set.",
+  "Wait, let me put the scissors down. I listen better with empty hands, or so the scissors tell me.",
+  "I'm holding two things together until the glue takes, so I'm not going anywhere. Take your time.",
   "Go on, I'm listening. I'm also glued to a lighthouse, but that's separate.",
-  "That gives me an idea, which is bad news for the table.",
+  "My answer is at the interesting part, which means half of it is missing. Attempt four looks promising.",
   "Keep that thought somewhere flat. I'll want it when the paint dries.",
+]
+openers_ar = [
+  "لحظة لحظة، الغرا ما نشف! طيب، إذا ركّبنا مروحة على صندوق موسيقى، وش يطلع لنا؟",
+  "المحاولة الثالثة والعشرين: المركب الورقي يغرق، بس بأناقة. أكمّل فيه ولا أسمّيه غواصة؟",
+  "خلّص عندي الأزرق، فصار البحر برتقالي. وش تتوقعون يعيش فيه؟",
+  "سمّيت البطة الورقية، ومو عاجبها الاسم. أحد عنده اسم يليق ببطة زعلانة؟",
+  "هذا الصوت؟ هذا باب صغير يغنّي إذا انفتح. وش الأغنية اللي تليق بباب؟",
+  "عندي زرّين وخيط ونص مظلة. وش نسوي فيهم قبل العشا؟",
+]
+replies_ar = [
+  "معك معك، بس إصبعي لاصق في سقف بيت كرتون. أذني فاضية، وهذا المهم!",
+  "دقيقة أحط المقص على جنب. الكلام يبي له يدين فاضية.",
+  "هذي يبي لها غرا وقعدة. القعدة موجودة، والغرا عندي دايمًا موجود.",
+  "جوابي للحين في الجزء الحلو، يعني ناقصه نصّه. بس ينشف أورّيك إياه.",
+  "المحاولة الأولى لجوابي طاحت، والثانية واقفة على رجل وحدة. أنا متفائلة بالثالثة!",
+  "فيه كرسي واحد بس ما عليه صبغ، وهو لك. أنا أقعد على علبة الأزرار.",
 ]
