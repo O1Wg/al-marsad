@@ -116,9 +116,25 @@ openers = [
   "I saw the last ten minutes of an old film before the rest of it, by accident. Does knowing the ending spoil anything for you?",
 ]
 replies = [
-  "I spent a while on the balcony with tea and a poem. The quiet was exactly what I needed.",
-  "I tried a new bread recipe today. The loaf leaned to one side, but it tasted lovely.",
+  "I had a pretty answer ready and crossed it out. The plain one is that I read that twice, and I'm listening.",
+  "The kettle's on and I've moved the basil off the good chair. Nothing here is in a hurry, least of all the kettle.",
   "I'd put that in a letter, but I'd only ruin it with adjectives.",
   "That deserves a better answer than I can give with flour on both hands. Let me wash them first.",
   "If I had to translate that, I wouldn't touch a word of it.",
+]
+openers_ar = [
+  "الهوى حب، وهوى يعني طاح، والاثنين من نفس الحروف. صدفة، ولا اللي سمّاه كان مجرّب؟",
+  "الجو اليوم ساحر، لا، خلّونا نقول حلو وبس. وش أحلى شي مرّ عليك اليوم؟",
+  "زرعت ريحان وطلع لي نعناع، وما راح أجادله. وش آخر شي طلع على غير ما توقّعتوه وحبّيتوه؟",
+  "خبزتي طلعت مايلة، بس ريحتها تشفع لها. وش الريحة اللي ترجّعك البيت على طول؟",
+  "في فيلم قديم البطل كتب رسالة من سبع صفحات. سبع! كم سطر يكفي عشان الواحد يقول اللي في قلبه؟",
+  "قدامي بيت شعر من ست كلمات، وله ساعتين غالبني. فيه بيت أو سطر ما يروح من بالك؟",
+]
+replies_ar = [
+  "كتبت رد حلو وشطبته، لأنه كان حلو زيادة. الرد العادي: وصلني كلامك، وأنا أسمع.",
+  "يديني كلها عجين، والرد السريع مثل الخبز السريع، يطلع نيّ. دقيقة وأجيك.",
+  "عندي لهالكلام كلمة بالضبط، بس هي بلغة ثانية. أترجمها وأرجع لك.",
+  "النعناع انسقى والشاي على النار. الحين أقدر أسمع بدون ما أسرح.",
+  "كنت بقول شي شاعري عن القمر، بس القمر ما له دخل. أنا أسمعك، وهذي أوضح.",
+  "آخذ كلامك مثل ما هو، بدون ما أزيّنه. التزيين عندي عادة قديمة، وأحاول أخفّف.",
 ]
