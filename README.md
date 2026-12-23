@@ -89,7 +89,7 @@ Run without Discord or Ollama:
 al-marsad --offline
 ```
 
-In this console, `/cast` lists the characters and `/watch` lets them talk to each other. `/watch nader burhan` chooses who talks. Start a line with a name to speak to one character.
+In this console, `/cast` lists the characters, `/about` tells what everyone is doing today, and `/about nader` shows how one of them is living. `/watch` lets them talk to each other, and `/watch nader burhan` chooses who talks. Arabic names work too. Start a line with a name to speak to one character.
 
 For replies that use conversation context, install [Ollama for Windows](https://ollama.com/download/windows), open it, and run `ollama pull llama3.2:3b` in a terminal. Restart Al-Marsad and look for the `[AI]` line confirming Ollama is reachable and the model is installed. To use a different local model, set `MARSAD_OLLAMA_MODEL` in `.env`. Al-Marsad asks for a context window of 4096 tokens whatever the slider in the Ollama app says, because a large window can take several gigabytes of memory; `MARSAD_OLLAMA_NUM_CTX` changes it. If Ollama does not return a reply, that character uses scripted dialogue. Every reply prints one terminal line: `[AI] Dalil: generated with llama3.2:3b` for a generated reply, or `[script] Dalil: scripted line because ...` with the reason, such as Ollama being unreachable or timing out. In the offline console these lines come after the conversation. While a reply is being generated, the character shows as typing in Discord, and answers to your messages are posted as Discord replies without pinging you.
 
