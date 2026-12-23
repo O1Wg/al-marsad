@@ -96,7 +96,7 @@ note = "Burhan asked permission to keep a list of theories about where he comes 
 
 [story]
 title = "One stop further"
-days_per_stage = 3
+days_per_stage = 4
 stages = [
   "Riding out to a small station for tea and coming back with a button, an old timetable and no explanation",
   "Learning how each street nearby likes to be greeted, and getting two of them wrong",

@@ -96,7 +96,7 @@ note = "Hissa sends bread upstairs under a cloth. The cloth goes back each time 
 
 [story]
 title = "The gap in the window"
-days_per_stage = 3
+days_per_stage = 2
 stages = [
   "Dusting the paper city in the shop window and telling everyone who asks that the gap beside the bakery is for ventilation",
   "Oiling the crank, which has not turned in years, and getting oil on the moon",

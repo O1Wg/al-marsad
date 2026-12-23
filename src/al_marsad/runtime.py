@@ -51,7 +51,7 @@ async def build_runtime(config: WorldConfig, *, report_provider: bool = False,
                     print(f"[AI] Model {model} is missing. Run: ollama pull {model}")
     for agent in agents:
         await store.initialize_traits(agent.manifest.agent_id, agent.manifest.baseline_traits)
-    coordinator = Coordinator(agents, store)
+    coordinator = Coordinator(agents, store, clock=lambda: datetime.now(ZoneInfo(config.timezone)))
     await plan_day(coordinator, datetime.now(ZoneInfo(config.timezone)))
     return coordinator, store
 

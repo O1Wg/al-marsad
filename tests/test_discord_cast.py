@@ -83,7 +83,6 @@ async def test_startup_names_characters_without_a_bot_and_survives_a_crash(monke
 
 
 async def test_online_symbol_comes_from_the_depth_file(monkeypatch):
-    society = make_society(monkeypatch, {}, [manifest("nader", "[:P]"), manifest("dalil"), manifest("someone")])
+    society = make_society(monkeypatch, {}, [manifest("nader", "[:P]"), manifest("someone")])
     assert society._symbol("nader") == "[:P]"
-    assert society._symbol("dalil") == "[+N+]"
     assert society._symbol("someone") == "[+]"

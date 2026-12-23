@@ -20,14 +20,6 @@ from .maintenance import in_quiet_hours
 
 log = logging.getLogger("al_marsad")
 
-ONLINE_SYMBOLS = {
-    "dalil": "[+N+]",
-    "takwin": "[<*>]",
-    "ghareeb": "[>--]",
-    "layan": "[<3]",
-    "burhan": "[(?)]",
-}
-
 
 @dataclass(slots=True)
 class BotBinding:
@@ -77,7 +69,7 @@ class DiscordSociety:
 
     def _symbol(self, agent_id: str) -> str:
         depth = getattr(self.coordinator.agents[agent_id].manifest, "depth", None)
-        return (depth.symbol if depth else "") or ONLINE_SYMBOLS.get(agent_id, "[+]")
+        return (depth.symbol if depth else "") or "[+]"
 
     def _addresses_no_one(self, message: discord.Message, bot_user: discord.abc.User) -> bool:
         """True when a server message has no mentions and is not a reply to someone else."""

@@ -96,7 +96,7 @@ note = "Burhan keeps six theories about where he comes from, with permission. Th
 
 [story]
 title = "The glued page"
-days_per_stage = 3
+days_per_stage = 4
 stages = [
   "Indexing the ledger and finding that the weather needs a volume of its own",
   "Playing both sides of a thousand-year-old chess problem and losing with each",

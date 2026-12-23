@@ -96,7 +96,7 @@ note = "She is late for everything, so he gave her a clock set an hour fast. She
 
 [story]
 title = "The box under the counter"
-days_per_stage = 3
+days_per_stage = 2
 stages = [
   "Dusting a box of tea tins that he says is waiting for a part, and tying the string again in a worse knot",
   "Filling the top tin with water, just to see, and mopping the stall for the rest of the afternoon",

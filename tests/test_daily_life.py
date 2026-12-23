@@ -131,6 +131,8 @@ async def test_starting_al_marsad_plans_the_first_day_for_everyone(tmp_path, mon
     for agent_id, agent in coordinator.agents.items():
         [activity] = await store.activities(agent_id)
         assert activity == plan_activity(agent.manifest, [], FIRST_DAY.date())
+    # Moods and the daily limit on trust follow the same clock, not the computer's own time zone.
+    assert coordinator.clock().tzinfo == ZoneInfo(load_world(CONFIG).timezone)
 
 
 # ---------------- midnight ----------------

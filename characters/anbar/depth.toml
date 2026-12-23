@@ -96,7 +96,7 @@ note = "Suhail opened an old sea chest and asked whether the grey lump in it was
 
 [story]
 title = "The card he skips"
-days_per_stage = 3
+days_per_stage = 5
 stages = [
   "Copying his nine hundred cards in a clean hand, and skipping one",
   "Weighing out a rose perfume to the tenth of a drop and pouring away the first fourteen attempts",
