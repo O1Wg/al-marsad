@@ -19,6 +19,7 @@ from marsad_core.conversation import FollowUpWindows
 from marsad_core.coordinator import Coordinator
 from marsad_core.models import IncomingMessage, OutgoingMessage
 
+from .about import gather_page, page_lines, today_of
 from .discord_gateway import DiscordSociety
 from .maintenance import backup_loop, day_loop, setup_logging
 from .runtime import build_runtime, plan_day
@@ -28,6 +29,7 @@ class OfflineConsole:
     """The terminal in place of Discord: talk to the characters, or watch them talk to each other."""
 
     channel_id = "offline"
+    visitor_id = "observer"
 
     def __init__(self, coordinator: Coordinator, *, exchange_turns: int, sources: list[str]):
         self.coordinator = coordinator
@@ -51,18 +53,22 @@ class OfflineConsole:
                 self.show_cast()
             elif command == "/watch":
                 await self.watch(names)
+            elif command == "/about":
+                await self.about(names)
             elif command.startswith("/"):
-                print(f"There is no {command} here. Try /cast, /watch or /quit.\n")
+                print(f"There is no {command} here. Try /cast, /about, /watch or /quit.\n")
             elif text:
-                message = IncomingMessage("observer", "Observer", text, self.channel_id)
+                message = IncomingMessage(self.visitor_id, "Observer", text, self.channel_id)
                 await self.listen(self.coordinator.handle(message, self.show, typing=self.announce))
 
     def welcome(self) -> None:
-        pair = " ".join(list(self.coordinator.agents)[:2])
+        pair = list(self.coordinator.agents)[:2]
         commands = {
             "/cast": "see who lives here",
+            "/about": "see what everyone is doing today",
+            f"/about {pair[0]}": "see how one of them is living",
             "/watch": "let them talk to each other",
-            f"/watch {pair}": "choose who talks",
+            f"/watch {' '.join(pair)}": "choose who talks",
             "/quit": "leave",
         }
         width = max(map(len, commands))
@@ -83,17 +89,43 @@ class OfflineConsole:
 
     async def watch(self, names: str) -> None:
         """Run one exchange, between everyone or only between the characters in names."""
-        found = {name: self.find(name) for name in names.replace(",", " ").replace("،", " ").split()}
-        unknown = [name for name, agent_id in found.items() if agent_id is None]
-        cast = set(found.values())
-        if unknown:
-            print(f"Nobody here is called {' or '.join(unknown)}. Type /cast to see who is.\n")
-        elif len(cast) == 1:
+        chosen = self.find_all(names)
+        if chosen is None:
+            return
+        cast = set(chosen)
+        if len(cast) == 1:
             name = self.coordinator.agents[cast.pop()].manifest.display_name
             print(f"Who should {name} talk to? Add at least one more name.\n")
         else:
             await self.listen(self.coordinator.initiate(
                 self.channel_id, self.show, turns=self.exchange_turns, typing=self.announce, cast=cast or None))
+
+    async def about(self, names: str) -> None:
+        """Show how the characters in names are living, or what everyone is doing today."""
+        chosen = self.find_all(names)
+        if chosen is None:
+            return
+        print()
+        for agent_id in chosen:
+            for line in page_lines(await gather_page(self.coordinator, agent_id, self.visitor_id)):
+                indent = line[:len(line) - len(line.lstrip())]
+                print(wrapped(line.lstrip(), indent, indent + "  "))
+            print()
+        if not chosen:
+            cast = {agent_id: agent.manifest.display_name for agent_id, agent in self.coordinator.agents.items()}
+            width = max(map(len, cast.values()))
+            for agent_id, name in cast.items():
+                print(wrapped(await today_of(self.coordinator, agent_id), f"  {name:<{width}}  ", " " * (width + 4)))
+            print()
+
+    def find_all(self, names: str) -> list[str] | None:
+        """Look up every name once. When one is unknown, say so and return None."""
+        found = {name: self.find(name) for name in names.replace(",", " ").replace("،", " ").split()}
+        unknown = [name for name, agent_id in found.items() if agent_id is None]
+        if unknown:
+            print(f"Nobody here is called {' or '.join(unknown)}. Type /cast to see who is.\n")
+            return None
+        return list(dict.fromkeys(found.values()))
 
     def find(self, name: str) -> str | None:
         """Look a character up by English name in any case, or by Arabic name."""
@@ -122,10 +154,15 @@ class OfflineConsole:
         return nullcontext()
 
     async def show(self, message: OutgoingMessage) -> None:
-        width = max(20, min(90, shutil.get_terminal_size().columns - 1))
         for line in message.content.splitlines():
-            print(textwrap.fill(line, width, initial_indent="  ", subsequent_indent="  "))
+            print(wrapped(line, "  ", "  "))
         self.awaiting_words = False
+
+
+def wrapped(line: str, first_indent: str, next_indent: str) -> str:
+    """Break a line at spaces so that it fits the terminal."""
+    width = max(20, min(90, shutil.get_terminal_size().columns - 1))
+    return textwrap.fill(line, width, initial_indent=first_indent, subsequent_indent=next_indent)
 
 
 async def offline(config_path: Path) -> None:
