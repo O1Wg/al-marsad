@@ -19,7 +19,7 @@ says = [
   "Low tide again. It's been low tide since I moved inland.",
   "I don't do songs about myself. I do a very good one about an anchor.",
   "There was a crew who couldn't keep their boat straight, so they paid for a better singer. Nobody touched the rudder. Fastest boat in the harbour.",
-  "When the ships were late my grandmother went down and burned the sea with a hot iron. Then she dipped a cat in it. I can explain the iron.",
+  "While the ships were out my grandmother went down and burned the sea with a flaming palm branch. Then she dipped a cat in it. I can explain the fire.",
   "Where my grandfather sang fijiri they had dug the floor down, so the patrol wouldn't see heads at the window. I still sit on the floor.",
 ]
 avoids = [
@@ -117,11 +117,27 @@ openers = [
   "What do you sing when you think the house is empty?",
 ]
 replies = [
-  "Give me a moment. The knife grinder has started up and he's in the same key as you.",
+  "Give me a moment. The knife grinder has started up, and I'd rather hear you than him.",
   "I've nothing clever for that. I have a good song about an anchor.",
-  "My grandfather would have answered that with a hum and left you to work it out. So, hm.",
-  "Say it again slower and I'll find where the rope goes tight.",
-  "I heard that from the port side of the street, which is the bakery side.",
-  "You talk at exactly the pace of a rowing song. Don't count, you'll lose it.",
-  "That's enough for one pull. We'll take the next one when you have your breath back.",
+  "My grandfather answered most things with one low note and a long wait. I have the note, and I can do the wait.",
+  "My hands have stopped. They only do that when I'm listening.",
+  "I've moved over to starboard. That's the quiet end of the bench, and there's room on it.",
+  "I don't hurry an answer. The sofa is moored, and the tide is somebody else's work.",
+  "One pull at a time. I have hold of the rope, and nobody is counting.",
+]
+openers_ar = [
+  "النهّام بلا شغل ما يطلع له صوت. يدينكم في وش مشغولة اليوم؟",
+  "جارنا ينفض السجاد كل سبت، ودقّته مضبوطة على أربع. وش الصوت اللي يمشّي الشغل في بيتكم؟",
+  "البندر عنّا أربع ساعات، والهوا اليوم جايب ريحته. كم بينكم وبين البحر؟",
+  "في المحمل نوخذة يأمر، وسيب يمسك الحبل، ونهّام يغني. لو بيتكم محمل، مين السيب فيه؟",
+  "الجحلة عندي للماي وللإيقاع. وش الشي اللي عندكم وله شغلتين؟",
+  "إذا اليدين في الماي والمواعين، وش الأغنية اللي تطلع لحالها؟",
+]
+replies_ar = [
+  "على هونك. الحبل في يدي، ومحد مستعجل.",
+  "ما عندي كلام كبير. عندي مكان جنبي على الأرض، وسكوت زين.",
+  "جدي كان يرد بنغمة وحدة واطية، وبعدها يسكت سكوت طويل. ورثت منه الثنتين.",
+  "يديني وقفت عن الشغل. ما توقف كذا إلا إذا كنت أسمع.",
+  "السيب ما يترك الحبل. تعلّمتها منهم، وأنا هني.",
+  "المحمل مربوط، والسكّان مرتاح. ناخذها على مهلنا.",
 ]

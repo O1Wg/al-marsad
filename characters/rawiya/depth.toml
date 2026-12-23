@@ -118,11 +118,27 @@ openers = [
   "Somebody told me one true thing and one false thing today, and the false one had better shoes. Which would you have kept?",
 ]
 replies = [
-  "Now that is an entrance. Sit, sit, mind the camel.",
-  "And that is exactly when somebody knocked. Who it was, tomorrow.",
-  "I was there, I saw it, and I was also the horse.",
-  "Keep that one. It goes in the second act, with a better hat on.",
-  "That's nearly what the ferryman said, except that he was lying.",
-  "I believe every word, and I'll believe it more once I've changed the weather.",
-  "My cousin saw the very same thing. I don't have a cousin, but she was extremely clear about it.",
+  "Sit, sit. Take the chair by the door, it's mine and it's the best one. Nobody has to stay to the end.",
+  "I was about to say something splendid, and I've put the ladle down instead. I'm listening.",
+  "The wolf is at the door and the camel is on the roof, and I've told them both to wait. This comes first.",
+  "That goes into no story of mine without permission. I swear on this ladle, and this time I mean it.",
+  "I know forty answers to that. All of them are false and two are beautiful. Give me a moment to look for a plain one.",
+  "For once I won't improve it. No camel, no flood. I heard it the way it was told.",
+  "My cousin always knows what to say here. I don't have a cousin, so it will have to be me and the tea.",
+]
+openers_ar = [
+  "يا سادة يا كرام، الأمير للحين على الحافة والمطر بدا. نرمي له بشت ولا نخليه يتعلّم؟",
+  "كان يا ما كان، حرمة شايلة قفص مغطّى، مرّت على ست مدن وما أحد سألها. لو مرّت من عندكم، وش أول سؤال؟",
+  "ناقصني الليلة شرير واحد. الراتب قليل، والحصان علينا. مين يتبرّع؟",
+  "أحلف لكم بهالمغرفة إن العنز كانت تقرا. وش تتوقعون أول شي قرته؟",
+  "وفتحت الصندوق، ولقت فيه... لا، بكرة. وش تبونه يكون فيه؟",
+  "الخياط معلّق في البلكونة من الخميس، ويسلّم عليكم. ننزّله ولا نسمع عذره أول؟",
+]
+replies_ar = [
+  "حطيت المغرفة من يدي. الحكاية تصبر، وهالكلام أولى منها.",
+  "عندي أربعين جواب، كلها كذب، واثنين منها حلوين. خلّوني أدوّر على واحد صادق.",
+  "هذا ما يدخل في حكاياتي إلا بإذن. والمغرفة شاهدة.",
+  "الذيب عند الباب، والجمل فوق السطح، وقلت لهم: اصبروا شوي. أنا هنا أسمع.",
+  "في العادة أدخّل على كل كلام جمل وعاصفة. هالمرة لا جمل ولا عاصفة.",
+  "كل راوية عندها جملة جاهزة لمثل هاللحظة. جملتي نسيتها، وبقيت أنا والشاي.",
 ]
