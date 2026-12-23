@@ -28,5 +28,8 @@ bot_exchange_turns = 4
 bot_exchange_pause_seconds = 4
 
 [agents]
-roots = ["../dalil", "../takwin", "../ghareeb", "../layan", "../burhan"]
+roots = [
+  "../dalil", "../takwin", "../ghareeb", "../layan", "../burhan",
+  "../anbar", "../hissa", "../nader", "../rawiya", "../suhail", "../thurayya",
+]
 
