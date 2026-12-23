@@ -2,11 +2,15 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Awaitable, Callable
 
 from .interface import AgentManifest
 from .models import IncomingMessage, Memory, OutgoingMessage, RelationshipDelta
 from .provider import START_CONVERSATION_PROMPT, TextProvider
 from .store import Store
+
+# Adds one more piece of data to the prompt, such as a mood: (channel_id, other_id) -> dict.
+ContextSource = Callable[[str, str | None], Awaitable[dict]]
 
 # English words are matched as whole words; Arabic words as substrings, because
 # Arabic attaches prefixes such as و and ب directly to the word.
@@ -42,6 +46,7 @@ class StandardAgent:
                  *, context_limit: int = 24, memory_limit: int = 8):
         self.manifest, self.provider, self.store = manifest, provider, store
         self.context_limit, self.memory_limit = context_limit, memory_limit
+        self.context_sources: list[ContextSource] = []
         self.personality = (manifest.repo_root / "personality.md").read_text(encoding="utf-8")
         self.lore = (manifest.repo_root / "lore.md").read_text(encoding="utf-8")
 
@@ -56,10 +61,10 @@ class StandardAgent:
             "Respect consent, privacy, and boundaries; never pressure, threaten, guilt, isolate, or imply dependency."
         )
 
-    async def _channel_context(self, channel_id: str) -> dict:
+    async def _channel_context(self, channel_id: str, other_id: str | None = None) -> dict:
         agent_id = self.manifest.agent_id
         history = await self.store.visible_history(agent_id, channel_id, min(self.context_limit, 12))
-        return {
+        context = {
             "recent_dialogue": [
                 {"speaker": row["author_name"][:80], "message": row["content"][:400]}
                 for row in history
@@ -70,9 +75,12 @@ class StandardAgent:
             "traits": await self.store.traits(agent_id),
             "recent_fictional_activities": await self.store.activities(agent_id),
         }
+        for source in self.context_sources:
+            context.update(await source(channel_id, other_id))
+        return context
 
     async def respond(self, message: IncomingMessage) -> OutgoingMessage | None:
-        context = await self._channel_context(message.channel_id)
+        context = await self._channel_context(message.channel_id, message.author_id)
         context["latest_message"] = {"speaker": message.author_name[:80], "message": message.content[:1500]}
         relationships = await self.store.relationships(self.manifest.agent_id)
         context["relationship_with_speaker"] = describe_relationship(relationships.get(message.author_id, {}))
@@ -85,7 +93,7 @@ class StandardAgent:
 
     async def continue_exchange(self, message: IncomingMessage, *, final: bool = False) -> OutgoingMessage | None:
         """Answer another character during a short exchange in the social channel."""
-        context = await self._channel_context(message.channel_id)
+        context = await self._channel_context(message.channel_id, message.author_id)
         context["latest_message"] = {"speaker": message.author_name[:80], "message": message.content[:1500]}
         relationships = await self.store.relationships(self.manifest.agent_id)
         context["relationship_with_speaker"] = describe_relationship(relationships.get(message.author_id, {}))
@@ -110,14 +118,14 @@ class StandardAgent:
         return OutgoingMessage(self.manifest.agent_id, text[:1900], channel_id)
 
     async def select_memory(self, message: IncomingMessage) -> Memory | None:
-        importance = 0.85 if re.search(r"\b(remember|important|promise|love|hate|birthday)\b", message.content, re.I) else 0.35
+        importance = 0.85 if _MEMORABLE.search(message.content) else 0.35
         if importance < self.manifest.memory_threshold:
             return None
         return Memory(f"{message.author_name} said: {message.content[:300]}", importance, message.author_id)
 
     async def reflect_relationship(self, message: IncomingMessage) -> RelationshipDelta | None:
-        positive = bool(re.search(r"\b(thanks|thank you|agree|kind|love|great)\b", message.content, re.I))
-        negative = bool(re.search(r"\b(hate|stupid|shut up|liar)\b", message.content, re.I))
+        positive = bool(_POSITIVE.search(message.content))
+        negative = bool(_NEGATIVE.search(message.content))
         if positive == negative:
             return None
         step = 0.025 if positive else -0.025

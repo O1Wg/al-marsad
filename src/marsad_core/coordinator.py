@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import random
-from collections.abc import Awaitable, Callable, Iterable
+from collections.abc import Awaitable, Callable, Collection, Iterable
 from contextlib import AbstractAsyncContextManager, nullcontext
 
 from .interface import CharacterAgent
@@ -57,9 +57,9 @@ class Coordinator:
                 recipient_id=message.author_id if message.recipient_id else None,
             ))
 
-    def _next_speaker(self, speakers: list[str]) -> CharacterAgent | None:
+    def _next_speaker(self, speakers: list[str], members: list[CharacterAgent]) -> CharacterAgent | None:
         """Pick who answers next: never the last speaker, usually someone already talking."""
-        others = [a for a in self.agents.values() if a.manifest.agent_id != speakers[-1]]
+        others = [a for a in members if a.manifest.agent_id != speakers[-1]]
         if not others:
             return None
         if len(speakers) >= 2 and self.random.random() < self.return_chance:
@@ -69,15 +69,17 @@ class Coordinator:
         return self.random.choice(others)
 
     async def initiate(self, channel_id: str, send: Send, *, turns: int = 2, pause_seconds: float = 0.0,
-                       typing: Typing | None = None) -> int:
+                       typing: Typing | None = None, cast: Collection[str] | None = None) -> int:
         """Run one short exchange in channel_id and return how many messages were posted.
 
         turns counts every message, including the opening one, and is capped at
         MAX_EXCHANGE_TURNS. Each reply answers the message right before it.
+        cast limits the exchange to these agent ids; None means everyone.
         """
         turns = max(1, min(MAX_EXCHANGE_TURNS, turns))
         typing = typing or _no_typing
-        weighted = [(a, max(0.0, a.manifest.initiative)) for a in self.agents.values()]
+        members = [a for a in self.agents.values() if cast is None or a.manifest.agent_id in cast]
+        weighted = [(a, max(0.0, a.manifest.initiative)) for a in members]
         if not weighted or sum(weight for _, weight in weighted) <= 0:
             return 0
         agent = self.random.choices([a for a, _ in weighted], weights=[w for _, w in weighted], k=1)[0]
@@ -95,7 +97,7 @@ class Coordinator:
         await self.store.add_message(previous)
         speakers, lines = [agent.manifest.agent_id], {message.content.strip()}
         for turn in range(2, turns + 1):
-            respondent = self._next_speaker(speakers)
+            respondent = self._next_speaker(speakers, members)
             if respondent is None:
                 break
             if pause_seconds > 0:
@@ -111,13 +113,13 @@ class Coordinator:
                 break
             reply = OutgoingMessage(respondent.manifest.agent_id, reply.content, channel_id)
             await send(reply)
-            previous = IncomingMessage(
+            heard, previous = previous, IncomingMessage(
                 author_id=respondent.manifest.agent_id,
                 author_name=respondent.manifest.display_name,
                 content=reply.content,
                 channel_id=channel_id,
             )
-            await self._reflect_between_characters(respondent, previous)
+            await self._reflect_between_characters(respondent, heard)
             await self.store.add_message(previous)
             speakers.append(respondent.manifest.agent_id)
             lines.add(text)

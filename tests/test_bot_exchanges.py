@@ -10,7 +10,7 @@ from al_marsad.discord_gateway import BotBinding, DiscordSociety
 from al_marsad.runtime import build_runtime
 from marsad_core.config import load_world
 from marsad_core.coordinator import MAX_EXCHANGE_TURNS, Coordinator
-from marsad_core.models import OutgoingMessage
+from marsad_core.models import OutgoingMessage, RelationshipDelta
 from marsad_core.provider import OllamaProvider
 from marsad_core.store import Store
 
@@ -162,3 +162,23 @@ async def test_posts_never_ping_anyone():
     mentions = kwargs["allowed_mentions"]
     assert isinstance(mentions, discord.AllowedMentions)
     assert not mentions.users and not mentions.roles and not mentions.everyone
+
+
+async def test_characters_react_to_the_line_they_heard_not_their_own(tmp_path):
+    class Listener(FakeAgent):
+        async def reflect_relationship(self, message):
+            return RelationshipDelta(message.author_id, affinity=0.02)
+
+    _, _, store = await run_exchange(tmp_path, [Listener("dalil"), Listener("layan")], turns=4)
+    assert set(await store.relationships("dalil")) == {"layan"}
+    assert set(await store.relationships("layan")) == {"dalil"}
+
+
+async def test_exchange_can_be_limited_to_a_cast(tmp_path):
+    store = Store(tmp_path / "x.db")
+    await store.initialize()
+    agents = [FakeAgent(name) for name in ("dalil", "takwin", "layan", "burhan")]
+    for seed in range(6):
+        send = AsyncMock()
+        await Coordinator(agents, store, seed=seed).initiate("observatory", send, turns=6, cast={"layan", "burhan"})
+        assert {call.args[0].agent_id for call in send.await_args_list} == {"layan", "burhan"}
