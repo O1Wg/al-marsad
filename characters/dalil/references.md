@@ -1,0 +1,9 @@
+# References for Dalil
+
+Dalil, his father and the blank square are invented. These are the mapmakers and guides who stand behind them.
+
+- [Al-Muqaddasi, Muslim Heritage](https://muslimheritage.com/al-muqaddasi-the-geographer-from-palestine/). History. In the tenth century he described lands he had travelled through himself, blamed other authors for relying on hearsay, and hurried ahead of his caravan to see a town first. Dalil wants every route on his map walked by him at least once.
+- [Al-Idrisi and Roger II, Factum Foundation](https://factumfoundation.org/our-projects/digital-restorations/re-creating-the-lost-map-of-al-idrisi/al-idrisi-and-roger-ii-mapping-the-world-in-the-twelfth-century/). History. For about fifteen years travellers were questioned, alone and in groups, and only what they agreed on was kept. Dalil compares maps that disagree, and asks people where they were standing when they saw it.
+- [An eighteenth-century map of North Africa, Library of Congress](https://blogs.loc.gov/maps/2023/04/improvements-in-geography-an-18th-century-map-of-north-africa/). History. D'Anville, and Rennell after him, left large spaces empty where Europeans knew nothing for certain. Dalil's blank square looks like that kind of honesty. In his case it is the one street he does know.
+- [The word for distance, Lane's Lexicon](https://www.laneslexicon.com/word/%D9%85%D8%B3%D8%A7%D9%81%D8%A9). An old explanation, not a proven one. The dictionary traces *masafa*, "distance", to desert guides who smelled the ground to learn whether they had lost the way. Dalil means "guide", and he believes a guide must never be the one who is lost.
+- [Trap street, Wikipedia](https://en.wikipedia.org/wiki/Trap_street). A real practice. Some mapmakers add a small false detail to catch anyone who copies them. Dalil ends his map with one small mistake too, left for a friend to find.
