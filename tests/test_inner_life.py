@@ -488,6 +488,68 @@ def test_quotation_marks_around_a_whole_reply_are_dropped(monkeypatch, reply, po
     assert OllamaProvider(num_ctx=4096)._generate_sync("You are Nader.", "Hello?", "") == posted
 
 
+def answered(monkeypatch, reply, **fields):
+    """What OllamaProvider makes of one answer from Ollama."""
+    answer = json.dumps({"response": reply, **fields}).encode()
+    monkeypatch.setattr("urllib.request.urlopen", lambda request, timeout: io.BytesIO(answer))
+    return OllamaProvider(num_ctx=4096)._generate_sync("You are Nader.", "Hello?", "")
+
+
+@pytest.mark.parametrize("reply, posted", [
+    ("<think>They greet me.</think>\n\nHello there.", "Hello there."),
+    ("<think>\nيسأل عن القهوة.\n</think>\nالقهوة جاهزة.", "القهوة جاهزة."),
+    ("Hello <think>be warm</think> there. <THINK>done?</THINK>", "Hello there."),
+    ("They greet me.</think>Hello there.", "Hello there."),
+    ("<think>one <think>two</think> three</think>Hello there.", "Hello there."),
+    ("Hello there. <think>Was that too short", "Hello there."),
+    ('<think>Say "hi".</think>"Hello there."', "Hello there."),
+    ("<think>They greet me. I should", ""),
+    ("<think></think>", ""),
+    ("I think <3 is a heart.", "I think <3 is a heart."),
+])
+def test_thoughts_are_never_posted(monkeypatch, reply, posted):
+    assert answered(monkeypatch, reply) == posted
+    # The same holds when the thoughts used up all the tokens.
+    assert answered(monkeypatch, reply, done_reason="length") == posted
+
+
+def test_thoughts_in_their_own_field_are_never_posted(monkeypatch):
+    assert answered(monkeypatch, "", thinking="They greet me.", done_reason="length") == ""
+
+
+async def test_a_reply_of_nothing_but_thoughts_becomes_a_scripted_line(monkeypatch):
+    answered(monkeypatch, "<think>They greet me. I should")
+    provider = FallbackProvider(OllamaProvider(num_ctx=4096), RuleBasedProvider(1, replies=("The kettle is on.",)))
+    assert await provider.generate(system="You are Nader.", prompt="Hello?") == "The kettle is on."
+
+
+@pytest.mark.parametrize("reply, posted", [
+    ("The tea is ready. I also baked some", "The tea is ready."),
+    ("Is it late? Yes! I was about to", "Is it late? Yes!"),
+    ("القهوة جاهزة. هل تريد، يا صديقي، أن", "القهوة جاهزة."),
+    ("كيف حالك اليوم؟ أنا كنت، قبل قليل،", "كيف حالك اليوم؟"),
+    ("كيف حالك؟أنا كنت", "كيف حالك؟"),
+    ("كلُّ شيءٍ على ما يُرامُ. ثم", "كلُّ شيءٍ على ما يُرامُ."),
+    ("مرحبا، كنت أفكر في", "مرحبا، كنت أفكر في"),
+    ("I was just about to", "I was just about to"),
+    ("It is ready. I met Dr. Salem and", "It is ready."),
+    ("القهوة جاهزة. قابلت د. سالم في", "القهوة جاهزة."),
+    ("It is ready. It costs 3.5 riyals and", "It is ready."),
+    ("Two things:\n1. Tea\n2. Bread and", "Two things:\n1. Tea\n2. Bread and"),
+    ('It is ready. "Really?", she asked and', "It is ready."),
+    ('She said "go." Then we', 'She said "go."'),
+    ('"The tea is ready. I also baked', "The tea is ready."),
+    ("So am I. And the", "So am I."),
+    ("The tea is ready.", "The tea is ready."),
+])
+def test_a_reply_that_ran_out_of_tokens_ends_with_a_whole_sentence(monkeypatch, reply, posted):
+    assert answered(monkeypatch, reply, done_reason="length") == posted
+
+
+def test_a_reply_that_ended_by_itself_is_not_cut(monkeypatch):
+    assert answered(monkeypatch, "Tea is ready. Come in", done_reason="stop") == "Tea is ready. Come in"
+
+
 @pytest.mark.parametrize("value, window", [(None, 4096), ("", 4096), (" 8192 ", 8192), ("512", 3072)])
 def test_the_window_can_be_set_in_the_environment(monkeypatch, value, window):
     monkeypatch.delenv("MARSAD_OLLAMA_NUM_CTX", raising=False)
