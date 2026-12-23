@@ -2,6 +2,7 @@
 
 import io
 import json
+import urllib.error
 from pathlib import Path
 from unittest.mock import AsyncMock
 
@@ -427,6 +428,52 @@ def test_ollama_is_told_the_window_and_what_to_keep(monkeypatch):
     assert requests[1]["options"]["num_keep"] == 1024
 
 
+def refusal(code):
+    return urllib.error.HTTPError("http://127.0.0.1:9", code, "refused", {}, io.BytesIO(b'{"error": "no"}'))
+
+
+def test_ollama_is_asked_not_to_think(monkeypatch):
+    requests = []
+
+    def urlopen(request, timeout):
+        requests.append(json.loads(request.data))
+        return io.BytesIO(b'{"response": "Noted."}')
+
+    monkeypatch.setattr("urllib.request.urlopen", urlopen)
+    assert OllamaProvider(num_ctx=4096)._generate_sync("You are Nader.", "Hello?", "") == "Noted."
+    assert [request["think"] for request in requests] == [False]
+
+
+def test_a_server_that_rejects_the_think_field_still_gives_a_reply(monkeypatch):
+    requests = []
+
+    def urlopen(request, timeout):
+        requests.append(json.loads(request.data))
+        if "think" in requests[-1]:
+            raise refusal(400)
+        return io.BytesIO(b'{"response": "Noted."}')
+
+    monkeypatch.setattr("urllib.request.urlopen", urlopen)
+    assert OllamaProvider(num_ctx=4096)._generate_sync("You are Nader.", "Hello?", "") == "Noted."
+    first, second = requests
+    assert first.pop("think") is False
+    assert first == second
+
+
+@pytest.mark.parametrize("code, attempts", [(400, 2), (404, 1), (500, 1)])
+def test_any_other_refusal_is_passed_on(monkeypatch, code, attempts):
+    requests = []
+
+    def urlopen(request, timeout):
+        requests.append(request)
+        raise refusal(code)
+
+    monkeypatch.setattr("urllib.request.urlopen", urlopen)
+    with pytest.raises(urllib.error.HTTPError):
+        OllamaProvider(num_ctx=4096)._generate_sync("You are Nader.", "Hello?", "")
+    assert len(requests) == attempts
+
+
 @pytest.mark.parametrize("reply, posted", [
     ('"It is just resting, you know?"', "It is just resting, you know?"),
     ('"A reply that was cut off', "A reply that was cut off"),
@@ -439,6 +486,68 @@ def test_quotation_marks_around_a_whole_reply_are_dropped(monkeypatch, reply, po
     answer = json.dumps({"response": f" {reply}\n"}).encode()
     monkeypatch.setattr("urllib.request.urlopen", lambda request, timeout: io.BytesIO(answer))
     assert OllamaProvider(num_ctx=4096)._generate_sync("You are Nader.", "Hello?", "") == posted
+
+
+def answered(monkeypatch, reply, **fields):
+    """What OllamaProvider makes of one answer from Ollama."""
+    answer = json.dumps({"response": reply, **fields}).encode()
+    monkeypatch.setattr("urllib.request.urlopen", lambda request, timeout: io.BytesIO(answer))
+    return OllamaProvider(num_ctx=4096)._generate_sync("You are Nader.", "Hello?", "")
+
+
+@pytest.mark.parametrize("reply, posted", [
+    ("<think>They greet me.</think>\n\nHello there.", "Hello there."),
+    ("<think>\nيسأل عن القهوة.\n</think>\nالقهوة جاهزة.", "القهوة جاهزة."),
+    ("Hello <think>be warm</think> there. <THINK>done?</THINK>", "Hello there."),
+    ("They greet me.</think>Hello there.", "Hello there."),
+    ("<think>one <think>two</think> three</think>Hello there.", "Hello there."),
+    ("Hello there. <think>Was that too short", "Hello there."),
+    ('<think>Say "hi".</think>"Hello there."', "Hello there."),
+    ("<think>They greet me. I should", ""),
+    ("<think></think>", ""),
+    ("I think <3 is a heart.", "I think <3 is a heart."),
+])
+def test_thoughts_are_never_posted(monkeypatch, reply, posted):
+    assert answered(monkeypatch, reply) == posted
+    # The same holds when the thoughts used up all the tokens.
+    assert answered(monkeypatch, reply, done_reason="length") == posted
+
+
+def test_thoughts_in_their_own_field_are_never_posted(monkeypatch):
+    assert answered(monkeypatch, "", thinking="They greet me.", done_reason="length") == ""
+
+
+async def test_a_reply_of_nothing_but_thoughts_becomes_a_scripted_line(monkeypatch):
+    answered(monkeypatch, "<think>They greet me. I should")
+    provider = FallbackProvider(OllamaProvider(num_ctx=4096), RuleBasedProvider(1, replies=("The kettle is on.",)))
+    assert await provider.generate(system="You are Nader.", prompt="Hello?") == "The kettle is on."
+
+
+@pytest.mark.parametrize("reply, posted", [
+    ("The tea is ready. I also baked some", "The tea is ready."),
+    ("Is it late? Yes! I was about to", "Is it late? Yes!"),
+    ("القهوة جاهزة. هل تريد، يا صديقي، أن", "القهوة جاهزة."),
+    ("كيف حالك اليوم؟ أنا كنت، قبل قليل،", "كيف حالك اليوم؟"),
+    ("كيف حالك؟أنا كنت", "كيف حالك؟"),
+    ("كلُّ شيءٍ على ما يُرامُ. ثم", "كلُّ شيءٍ على ما يُرامُ."),
+    ("مرحبا، كنت أفكر في", "مرحبا، كنت أفكر في"),
+    ("I was just about to", "I was just about to"),
+    ("It is ready. I met Dr. Salem and", "It is ready."),
+    ("القهوة جاهزة. قابلت د. سالم في", "القهوة جاهزة."),
+    ("It is ready. It costs 3.5 riyals and", "It is ready."),
+    ("Two things:\n1. Tea\n2. Bread and", "Two things:\n1. Tea\n2. Bread and"),
+    ('It is ready. "Really?", she asked and', "It is ready."),
+    ('She said "go." Then we', 'She said "go."'),
+    ('"The tea is ready. I also baked', "The tea is ready."),
+    ("So am I. And the", "So am I."),
+    ("The tea is ready.", "The tea is ready."),
+])
+def test_a_reply_that_ran_out_of_tokens_ends_with_a_whole_sentence(monkeypatch, reply, posted):
+    assert answered(monkeypatch, reply, done_reason="length") == posted
+
+
+def test_a_reply_that_ended_by_itself_is_not_cut(monkeypatch):
+    assert answered(monkeypatch, "Tea is ready. Come in", done_reason="stop") == "Tea is ready. Come in"
 
 
 @pytest.mark.parametrize("value, window", [(None, 4096), ("", 4096), (" 8192 ", 8192), ("512", 3072)])

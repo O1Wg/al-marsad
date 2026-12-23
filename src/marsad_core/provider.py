@@ -5,6 +5,7 @@ import json
 import math
 import os
 import random
+import re
 import urllib.error
 import urllib.request
 from collections.abc import Callable, Sequence
@@ -97,12 +98,62 @@ def estimate_tokens(text: str) -> int:
     return math.ceil(total)
 
 
+_THOUGHT = re.compile(r"\s*<think(?:ing)?>.*?</think(?:ing)?>\s*", re.DOTALL | re.IGNORECASE)
+_THOUGHT_BEFORE = re.compile(r".*</think(?:ing)?>", re.DOTALL | re.IGNORECASE)
+_THOUGHT_AFTER = re.compile(r"<think(?:ing)?>.*", re.DOTALL | re.IGNORECASE)
+
+
+def _without_thoughts(text: str) -> str:
+    """Drop what a model wrote to itself between <think> tags, also when one of the tags is missing."""
+    text = _THOUGHT.sub(" ", text)
+    # Some chat templates write the opening tag themselves, so only the closing one is in the reply.
+    text = _THOUGHT_BEFORE.sub("", text)
+    return _THOUGHT_AFTER.sub("", text).strip()
+
+
+# Closing quotation marks and emoji belong to the sentence before them. A comma after them means
+# that it goes on: "Really?", she said. Arabic is often written without a space after its question mark.
+_SENTENCE_END = re.compile(r"([.!?؟۔…]+)[^\w\s,،;؛:]*(?=\s|$|(?<=؟)\w)")
+_TITLES = {"mr", "mrs", "ms", "dr", "st", "prof", "vs", "etc"}
+
+
+def _ends_a_sentence(before: str, mark: str) -> bool:
+    """Tell a full stop from the dot in "Dr.", "e.g.", "د." or the number of a list."""
+    words = before.split()
+    if not words:
+        return False
+    if mark != ".":
+        return True
+    word = words[-1].rsplit(".")[-1].lstrip("\"'“«(*_").lower()
+    return word == "i" or not (word in _TITLES or len(word) == 1 or (len(word) == 2 and word.isdecimal()))
+
+
+def _whole_sentences(text: str) -> str:
+    """Cut a reply that ran out of tokens back to its last complete sentence, if it has one."""
+    for end in reversed(list(_SENTENCE_END.finditer(text))):
+        if _ends_a_sentence(text[:end.start()], end[1]):
+            return text[:end.end()]
+    return text
+
+
 def _unquoted(text: str) -> str:
     """Drop the quotation marks around a whole reply; the model copies them from the message it answers."""
     closing = {'"': '"', "“": "”", "«": "»"}.get(text[:1])
     if closing and closing not in text[1:-1]:
         return text[1:].removesuffix(closing).strip()
     return text
+
+
+def _clean(text: str, *, cut_off: bool) -> str:
+    """Turn what the model wrote into what a character says; an empty string means nothing is left.
+
+    The order matters. Thoughts hold sentences and quotation marks of their own, so they go first.
+    The quotation marks go last, because the cut can remove the closing one.
+    """
+    text = _without_thoughts(text)
+    if cut_off:
+        text = _whole_sentences(text)
+    return _unquoted(text)
 
 
 class TextProvider(Protocol):
@@ -143,14 +194,31 @@ class OllamaProvider:
         return {"num_ctx": self.num_ctx, "num_keep": keep, "num_predict": REPLY_TOKENS}
 
     def _generate_sync(self, system: str, prompt: str, model: str) -> str:
-        body = json.dumps({"model": model or self.default_model, "system": system,
-                           "prompt": prompt, "stream": False,
-                           "options": self._options(system)}).encode()
-        request = urllib.request.Request(f"{self.base_url.rstrip('/')}/api/generate", data=body,
+        # Thinking would use up the tokens of the reply. A model that cannot think accepts
+        # false, and one that cannot stop thinks as little as it can:
+        # https://docs.ollama.com/capabilities/thinking
+        body = {"model": model or self.default_model, "system": system, "prompt": prompt,
+                "stream": False, "think": False, "options": self._options(system)}
+        try:
+            answer = self._post(body)
+        except urllib.error.HTTPError as error:
+            if error.code != 400:
+                raise
+            # Ollama answers 400 when it does not accept a field, so ask again without this one.
+            error.close()
+            del body["think"]
+            answer = self._post(body)
+        result = answer["response"]
+        if not isinstance(result, str):
+            return ""
+        return _clean(result, cut_off=answer.get("done_reason") == "length")
+
+    def _post(self, body: dict) -> dict:
+        request = urllib.request.Request(f"{self.base_url.rstrip('/')}/api/generate",
+                                         data=json.dumps(body).encode(),
                                          headers={"Content-Type": "application/json"})
         with urllib.request.urlopen(request, timeout=self.timeout) as response:
-            result = json.loads(response.read())["response"]
-            return _unquoted(result.strip()) if isinstance(result, str) else ""
+            return json.loads(response.read())
 
 
 class RuleBasedProvider:
