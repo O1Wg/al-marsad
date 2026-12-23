@@ -215,6 +215,17 @@ async def test_kind_words_between_characters_move_the_mood_less_than_a_persons(t
     assert 0 < from_layan < from_a_person / 2
 
 
+async def test_kind_words_between_characters_wear_a_rivalry_down_slowly(tmp_path):
+    rivals = Resident("dalil", initiative=0, bonds=[Bond("layan", 0.1, 0.0, 0.3, "An old argument")])
+    coordinator, store, _ = await make_world(tmp_path, rivals, Resident("layan"))
+    coordinator.agents["layan"].initiate = AsyncMock(return_value=OutgoingMessage("layan", "kind", "observatory"))
+    for _ in range(10):
+        await exchange(coordinator)
+    bond = (await store.relationships("dalil"))["layan"]
+    # Ten kind words from a person would have taken 0.25 off the tension.
+    assert 0.2 < bond["tension"] < 0.3 and 0.1 < bond["affinity"] < 0.2
+
+
 async def test_the_mood_reaches_the_prompt(tmp_path):
     for name in ("personality.md", "lore.md"):
         (tmp_path / name).write_text("text", encoding="utf-8")

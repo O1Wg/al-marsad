@@ -1,4 +1,5 @@
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -37,3 +38,24 @@ async def test_response_is_persisted_with_private_scope(tmp_path: Path):
     assert len(await store.visible_history("dalil", "dm", 10)) == 2
     assert await store.visible_history("layan", "dm", 10) == []
 
+
+@pytest.mark.parametrize(("text", "called"), [
+    ("Nader, how is the stall?", True),
+    ("What do you make of it, nader?", True),
+    ("نادر، كيف حالك؟", True),
+    ("مرحبا نادر", True),
+    ("ما رأيك يا نادر؟", True),
+    ("هذا شيء نادر جدا", False),  # "this is a very rare thing"
+    ("عندي حصة رياضيات", False),  # "I have a maths class"
+    ("Has anyone seen the granader?", False),
+])
+def test_a_name_calls_a_character_but_an_everyday_word_does_not(text, called):
+    agents = [
+        SimpleNamespace(manifest=SimpleNamespace(agent_id=name.lower(), display_name=name, arabic_name=arabic,
+                                                 initiative=0.5))
+        for name, arabic in (("Nader", "نادر"), ("Hissa", "حصة"), ("Ghareeb", "غريب"))
+    ]
+    coordinator = Coordinator(agents, store=None, seed=1)
+    message = IncomingMessage("human", "Human", text, "offline")
+    answering = [agent.manifest.agent_id for agent in coordinator.authorized_agents(message)]
+    assert answering == (["nader"] if called else ["nader", "hissa", "ghareeb"])

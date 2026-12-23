@@ -3,12 +3,13 @@ from __future__ import annotations
 import asyncio
 import logging
 import random
+import re
 from collections.abc import Awaitable, Callable, Collection, Iterable, Iterator, Mapping
 from contextlib import AbstractAsyncContextManager, contextmanager, nullcontext
 from dataclasses import replace
 from datetime import datetime
 
-from .interface import CharacterAgent
+from .interface import AgentManifest, CharacterAgent
 from .models import IncomingMessage, OutgoingMessage
 from .mood import CUT_SHORT, GOOD_EXCHANGE, TALKED_TO, Mood, describe_mood, eagerness, felt, resting_mood
 from .store import Store
@@ -28,8 +29,11 @@ MAX_TRUST_PER_DAY = 0.035
 # Someone with no feelings about the last speaker has a weight of 1 when the next speaker is
 # drawn. Full liking or full tension adds this much.
 PULL = 4.0
-# Characters hear each other all day, so their words move a mood less than a person's do.
+# Characters hear each other all day, so their words move a mood or a bond less than a
+# person's do. At full strength every rivalry would be gone within weeks.
 BETWEEN_CHARACTERS = 0.25
+# What people write before a name when they start a message in Arabic.
+GREETINGS = r"(?:مرحبا|أهلا|اهلا|هلا|السلام عليكم|صباح الخير|مساء الخير)"
 
 
 def _local_time() -> datetime:
@@ -57,9 +61,8 @@ class Coordinator:
         if message.recipient_id:
             agent = self.agents.get(message.recipient_id)
             return [agent] if agent else []
-        mentioned = [a for a in self.agents.values() if a.manifest.display_name.lower() in message.content.lower()
-                     or a.manifest.arabic_name in message.content]
-        return mentioned or list(self.agents.values())
+        called = [a for a in self.agents.values() if _calls(message.content, a.manifest)]
+        return called or list(self.agents.values())
 
     async def handle(self, message: IncomingMessage, send: Send, *, typing: Typing | None = None) -> None:
         typing = typing or _no_typing
@@ -180,7 +183,9 @@ class Coordinator:
             return
         delta = await reflect(heard)
         if delta:
-            await self.store.update_relationship(respondent.manifest.agent_id, delta)
+            await self.store.update_relationship(respondent.manifest.agent_id, replace(
+                delta, affinity=BETWEEN_CHARACTERS * delta.affinity, trust=BETWEEN_CHARACTERS * delta.trust,
+                tension=BETWEEN_CHARACTERS * delta.tension))
             await self._nudge(respondent, felt(delta, BETWEEN_CHARACTERS))
 
     async def _write_first_bonds(self) -> None:
@@ -233,6 +238,19 @@ def _optional(what: str) -> Iterator[None]:
         yield
     except Exception:
         log.exception("Could not %s", what)
+
+
+def _calls(text: str, manifest: AgentManifest) -> bool:
+    """True when text speaks to this character by name.
+
+    Most of the Arabic names are everyday words: ghareeb means strange and nader means rare.
+    An Arabic name therefore counts only where people put the name of whoever they are
+    talking to: at the start, after a greeting, or after "يا".
+    """
+    if re.search(rf"\b{re.escape(manifest.display_name)}\b", text, re.IGNORECASE):
+        return True
+    name = re.escape(manifest.arabic_name)
+    return re.search(rf"(?:^\W*(?:{GREETINGS}\W+)?|\bيا\s*){name}\b", text) is not None
 
 
 def _pull(feelings: Mapping[str, float]) -> float:
