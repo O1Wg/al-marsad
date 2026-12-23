@@ -52,6 +52,14 @@ def days_into(story: Story, earlier: Sequence[str]) -> int:
     return 0
 
 
+def stage_reached(story: Story, lived: Sequence[str]) -> int:
+    """The stage the story is in: 0 before it begins, and one more than it has stages once it is over.
+
+    lived holds one activity per recorded day, newest first, today included.
+    """
+    return min((days_into(story, lived) - 1) // story.days_per_stage, len(story.stages)) + 1
+
+
 def _spend_day_on(interest: str) -> str:
     return f"Spending part of the day on {interest}"
 
