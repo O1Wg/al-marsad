@@ -143,14 +143,29 @@ class OllamaProvider:
         return {"num_ctx": self.num_ctx, "num_keep": keep, "num_predict": REPLY_TOKENS}
 
     def _generate_sync(self, system: str, prompt: str, model: str) -> str:
-        body = json.dumps({"model": model or self.default_model, "system": system,
-                           "prompt": prompt, "stream": False,
-                           "options": self._options(system)}).encode()
-        request = urllib.request.Request(f"{self.base_url.rstrip('/')}/api/generate", data=body,
+        # Thinking would use up the tokens of the reply. A model that cannot think accepts
+        # false, and one that cannot stop thinks as little as it can:
+        # https://docs.ollama.com/capabilities/thinking
+        body = {"model": model or self.default_model, "system": system, "prompt": prompt,
+                "stream": False, "think": False, "options": self._options(system)}
+        try:
+            answer = self._post(body)
+        except urllib.error.HTTPError as error:
+            if error.code != 400:
+                raise
+            # Ollama answers 400 when it does not accept a field, so ask again without this one.
+            error.close()
+            del body["think"]
+            answer = self._post(body)
+        result = answer["response"]
+        return _unquoted(result.strip()) if isinstance(result, str) else ""
+
+    def _post(self, body: dict) -> dict:
+        request = urllib.request.Request(f"{self.base_url.rstrip('/')}/api/generate",
+                                         data=json.dumps(body).encode(),
                                          headers={"Content-Type": "application/json"})
         with urllib.request.urlopen(request, timeout=self.timeout) as response:
-            result = json.loads(response.read())["response"]
-            return _unquoted(result.strip()) if isinstance(result, str) else ""
+            return json.loads(response.read())
 
 
 class RuleBasedProvider:

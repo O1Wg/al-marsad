@@ -2,6 +2,7 @@
 
 import io
 import json
+import urllib.error
 from pathlib import Path
 from unittest.mock import AsyncMock
 
@@ -425,6 +426,52 @@ def test_ollama_is_told_the_window_and_what_to_keep(monkeypatch):
     assert estimate_tokens(system) < options["num_keep"] <= 2048
     OllamaProvider(num_ctx=2048)._generate_sync(system * 10, "Hello?", "")
     assert requests[1]["options"]["num_keep"] == 1024
+
+
+def refusal(code):
+    return urllib.error.HTTPError("http://127.0.0.1:9", code, "refused", {}, io.BytesIO(b'{"error": "no"}'))
+
+
+def test_ollama_is_asked_not_to_think(monkeypatch):
+    requests = []
+
+    def urlopen(request, timeout):
+        requests.append(json.loads(request.data))
+        return io.BytesIO(b'{"response": "Noted."}')
+
+    monkeypatch.setattr("urllib.request.urlopen", urlopen)
+    assert OllamaProvider(num_ctx=4096)._generate_sync("You are Nader.", "Hello?", "") == "Noted."
+    assert [request["think"] for request in requests] == [False]
+
+
+def test_a_server_that_rejects_the_think_field_still_gives_a_reply(monkeypatch):
+    requests = []
+
+    def urlopen(request, timeout):
+        requests.append(json.loads(request.data))
+        if "think" in requests[-1]:
+            raise refusal(400)
+        return io.BytesIO(b'{"response": "Noted."}')
+
+    monkeypatch.setattr("urllib.request.urlopen", urlopen)
+    assert OllamaProvider(num_ctx=4096)._generate_sync("You are Nader.", "Hello?", "") == "Noted."
+    first, second = requests
+    assert first.pop("think") is False
+    assert first == second
+
+
+@pytest.mark.parametrize("code, attempts", [(400, 2), (404, 1), (500, 1)])
+def test_any_other_refusal_is_passed_on(monkeypatch, code, attempts):
+    requests = []
+
+    def urlopen(request, timeout):
+        requests.append(request)
+        raise refusal(code)
+
+    monkeypatch.setattr("urllib.request.urlopen", urlopen)
+    with pytest.raises(urllib.error.HTTPError):
+        OllamaProvider(num_ctx=4096)._generate_sync("You are Nader.", "Hello?", "")
+    assert len(requests) == attempts
 
 
 @pytest.mark.parametrize("reply, posted", [
