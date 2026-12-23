@@ -41,12 +41,15 @@ _FORMS = "ه|ا|ين|ون|ات"  # feminine, accusative and plural
 _OWNERS = "ي|ك|ه|ها|نا|كم|كن|هم|هن"
 _OBJECTS = f"ني|{_OWNERS}|ج"
 
-# What may stand between "not" and the word it turns around.
-_BETWEEN = (
+# How far back to look for a "not". The limit also keeps a long message of repeated words cheap.
+_WORDS_BEFORE = 8
+# What may stand between "not" and the word it turns around. "I don't think that you are" may come
+# in once: a repeat inside a repeat would try every way to divide the words, which takes forever.
+_FILLERS = (
     r"(?: (?:very|really|so|that|all|a|an|the|too|even|such|at|be|been|being|quite|exactly|ever|have|any"
-    r"|مره|جدا|كثير|حيل|وايد|كلش|ابد|ابدا|اصلا|والله|كان|كانت|كنت|كنتي|يكن|تكن|اكن|انت|انتي|هو|هي|شي|عندي|عندنا"
-    r"|(?:think|believe|اعتقد|اظن|احس|اشوف)(?: [\w']+){1,3}))*"
+    r"|مره|جدا|كثير|حيل|وايد|كلش|ابد|ابدا|اصلا|والله|كان|كانت|كنت|كنتي|يكن|تكن|اكن|انت|انتي|هو|هي|شي|عندي|عندنا))*"
 )
+_BETWEEN = rf"{_FILLERS}(?: (?:think|believe|اعتقد|اظن|احس|اشوف)(?: [\w']+){{1,3}}{_FILLERS})?"
 _NOT_EN = r"not|never|cannot|(?:do|does|did|is|are|was|were|have|has|had|wo|would|ca|could|should|ai)n'?t"
 _NOT_AR = "ما|مو|مب|موب|مهب|مهوب|مش|لم|لن|ليس|ليست|لست|غير|ماهو|ماهي|ماني|مانت|مانتي"
 # لا before anything but a verb is usually a plain "no", as in "لا والله احبك", so nothing may stand between.
@@ -56,6 +59,12 @@ _NOT_ABOUT_YOU = re.compile(
     rf"(?<![\w'])(?:(?:i'm|im|i am|i was|i feel|feeling|{_AND}(?:انا|اني|احس)){_BETWEEN}|عبد|سؤال)$")
 
 
+def _cancelled(clause: str, start: int, *cancelled_by: re.Pattern[str]) -> bool:
+    """Tell whether the few words before start take away the meaning of what stands there."""
+    before = " ".join(clause[:start].split()[-_WORDS_BEFORE:])
+    return any(cancel.search(before) for cancel in cancelled_by)
+
+
 class _Cue:
     """Words that count, unless what stands right before them takes their meaning away."""
 
@@ -63,7 +72,7 @@ class _Cue:
         self.words, self.cancelled_by = words, cancelled_by
 
     def found_in(self, clause: str) -> bool:
-        return any(not any(cancel.search(clause[:match.start()].rstrip()) for cancel in self.cancelled_by)
+        return any(not _cancelled(clause, match.start(), *self.cancelled_by)
                    for match in self.words.finditer(clause))
 
 
@@ -146,11 +155,11 @@ def _found(cues: tuple[_Cue, ...], text: str) -> bool:
 # open the sentence, because "أنا" is often left out. A "not" is no such word, so it ends the match.
 _SOFTENERS_EN = (
     "(?:(?:so|very|really|just|still|a bit|a little|a little bit|kinda|kind of|pretty|quite|extremely|super"
-    "|honestly|today|also|always|too|feeling) )*"
+    "|honestly|today|also|always|too|feeling) ){0,6}"
 )
 _SOFTENERS_AR = (
     f"(?:{_AND}(?:مره|جدا|شوي|شويه|اليوم|هاليومين|صراحه|بصراحه|والله|حيل|وايد|كثير|كلش|الحين|للاسف|لسا|لسه|بس"
-    "|صرت|صاير|صايره|دايم|دايما|نفسي|حالي|انا|اني|انني|احس|حاس|حاسس|حاسه|اشعر) )*"
+    "|صرت|صاير|صايره|دايم|دايما|نفسي|حالي|انا|اني|انني|احس|حاس|حاسس|حاسه|اشعر) ){0,6}"
 )
 _I_EN = "(?:i'm|im|i am|i feel|(?:i've|ive|i have) been|^feeling|^(?=so (?:tired|exhausted)))"
 _I_AR = f"{_AND}(?:انا|اني|انني|لاني|لانني|احس|حاس|حاسس|حاسه|اشعر|نفسيتي|حالتي|قلبي)"
@@ -170,9 +179,11 @@ def _feeling(english: str, adjectives: str, after_i: str, nouns: str, phrases: s
 
 _FEELINGS = {
     "sad": _feeling(
-        "sad|unhappy|depressed|heartbroken|miserable|upset|(?<=feel )down|(?<=feeling )down",
+        "sad|unhappy|depressed|heartbroken|miserable|upset",
         "(?:حزين|متضايق|مكتئب)(?:ه|ا)?|زعلان(?:ه)?(?! (?:مني|علي))", "محبط", "حزن|ضيق|ضيقه|اكتئاب",
-        "ضايق صدري|ضاق صدري|صدري ضايق|ضايق خلقي"),
+        "ضايق صدري|ضاق صدري|صدري ضايق|ضايق خلقي"
+        # "I'm down" alone mostly means "count me in".
+        f"|{_I_EN} ?{_SOFTENERS_EN}(?:(?<=feel )|(?<=feeling )){_SOFTENERS_EN}down"),
     "tired": _feeling(
         "tired(?! of)|exhausted|worn out|burnt out|burned out|drained",
         f"(?:تعبان|مرهق|منهك|هلكان)(?:ه|ا)?|تعبت{_HER}", "متعب", "تعب|ارهاق"),
@@ -191,9 +202,8 @@ def feeling_of(text: str) -> str:
     for clause, asked in _clauses(text):
         for name, (named, bare) in _FEELINGS.items():
             for match in named.finditer(clause):
-                before = clause[:match.start()].rstrip()
                 # "أنا تعبان وش أسوي؟" asks about something else, "أنا زعلان؟" asks about the feeling.
-                if not (_NOT_NOW.search(before) or _NEGATED.search(before)
+                if not (_NOT_NOW.search(clause, 0, match.start()) or _cancelled(clause, match.start(), _NEGATED)
                         or (asked and match.end() == len(clause))):
                     return name
             if not asked and bare.search(clause):

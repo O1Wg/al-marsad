@@ -1,10 +1,11 @@
+import time
 from types import SimpleNamespace
 
 import pytest
 
 from marsad_core.agent import StandardAgent, describe_relationship
 from marsad_core.models import IncomingMessage
-from marsad_core.words import is_hostile, is_kind, is_memorable
+from marsad_core.words import feeling_of, is_hostile, is_kind, is_memorable
 
 
 def lines(text):
@@ -180,6 +181,32 @@ def test_words_worth_remembering(text):
 """))
 def test_words_not_worth_remembering(text):
     assert not is_memorable(text)
+
+
+def test_long_messages_of_repeated_words_are_read_quickly():
+    """Everyone waits while a message is read, so a hostile one must not take long."""
+    texts = [(start + word * 2000)[:2000 - len(end)] + end for start, word, end in (
+        ("don't ", "think ", " a b c d kind"),
+        ("ما ", "احس ", " ا ب ت ث لطيف"),
+        ("", "انا ", " ا ب ت ث غبي"),
+        ("", "احس ", " ا ب ت ث"),
+        ("i'm ", "so ", " x"),
+        ("don't ", "so ", " x kind"),
+        ("ما ", "والله ", " ا لطيف"),
+        ("", "not ", " x kind"),
+        ("", "don't think ", " a b c d"),
+        ("", "not kind ", " x"),
+        ("", "ما احس لطيف ", " ا"),
+        ("if ", "i'm tired ", " x"),
+        ("", "i feel ", " x"),
+        ("", "a", "!"),
+    )]
+    started = time.perf_counter()
+    for text in texts:
+        for read in (is_kind, is_hostile, is_memorable, feeling_of):
+            read(text)
+    # It takes a small part of this; the rest is for a busy computer.
+    assert time.perf_counter() - started < 5
 
 
 def test_relationship_description_is_plain_language():

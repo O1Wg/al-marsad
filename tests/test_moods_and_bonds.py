@@ -505,6 +505,8 @@ async def test_a_version_2_database_is_upgraded_in_place_without_losing_a_row(tm
     ("So tired...", "tired"),
     ("I feel really sad", "sad"),
     ("I am feeling down", "sad"),
+    ("I feel really down", "sad"),
+    ("I'm really feeling so down today", "sad"),
     ("Hi! I've been a bit worried lately", "worried"),
     ("I'm not sad, I'm tired", "tired"),
     # not about the speaker, not now, or not true
@@ -531,6 +533,7 @@ async def test_a_version_2_database_is_upgraded_in_place_without_losing_a_row(tm
     ("Are you tired?", ""),
     ("She is sad", ""),
     ("What a sad story", ""),
+    ("I'm down for tea", ""),
     ("When I'm tired I drink tea", ""),
     ("I'm tired of this song", ""),
     ("", ""),
