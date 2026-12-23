@@ -86,7 +86,7 @@ async def test_offline_exchange_stays_in_character_without_leaking_prompts(tmp_p
         assert posted == len(sent) >= 2
         assert all(a.agent_id != b.agent_id for a, b in zip(sent, sent[1:]))
         assert len({m.content for m in sent}) == len(sent)
-        assert not any("latest_message" in m.content or "Conversation data" in m.content for m in sent)
+        assert not any("says to you now" in m.content or "Conversation data" in m.content for m in sent)
 
 
 async def test_generated_reply_sees_the_previous_character_line(tmp_path, monkeypatch):
@@ -98,7 +98,7 @@ async def test_generated_reply_sees_the_previous_character_line(tmp_path, monkey
     send = AsyncMock()
     assert await coordinator.initiate("observatory", send, turns=3) == 3
     prompts = [call.kwargs["prompt"] for call in generate.await_args_list]
-    assert "The dome light flickered at dusk." in prompts[1].split("latest_message", 2)[-1]
+    assert 'says to you now: "The dome light flickered at dusk."' in prompts[1]
     assert "Flickered how" in prompts[2]
     assert "last message of the exchange" in prompts[2]
     assert "last message of the exchange" not in prompts[1]

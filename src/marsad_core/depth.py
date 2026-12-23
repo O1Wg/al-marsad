@@ -56,7 +56,7 @@ class Depth:
     contradiction: str = ""
     values: tuple[str, ...] = ()
     habits: tuple[str, ...] = ()
-    says: tuple[str, ...] = ()
+    says: tuple[str, ...] = ()  # how it sounds, for whoever writes its lines; the model never sees these
     avoids: tuple[str, ...] = ()
     reactions: tuple[tuple[str, str], ...] = ()
     layers: tuple[Layer, ...] = ()

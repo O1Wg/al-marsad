@@ -33,6 +33,9 @@ _MEMORABLE = re.compile(
 )
 _POSITIVE = re.compile(r"\b(thanks|thank you|agree|kind|love|great)\b|شكرا|شكراً|أتفق|اتفق|لطيف|رائع|أحبك|احبك", re.I)
 _NEGATIVE = re.compile(r"\b(hate|stupid|shut up|liar)\b|أكرهك|اكرهك|غبي|اسكت|كذاب", re.I)
+_LINK = re.compile(r"https?://\S+")
+_ARABIC_LETTER = re.compile(r"[\u0600-\u06ff]")
+_LATIN_LETTER = re.compile(r"[A-Za-z]")
 
 
 def describe_relationship(values: dict[str, float]) -> str:
@@ -52,6 +55,17 @@ def describe_relationship(values: dict[str, float]) -> str:
     if tension > 0.15:
         parts.append("some lingering tension")
     return ", ".join(parts) or "still getting to know each other"
+
+
+def language_rule(text: str) -> str:
+    """Say which language to answer in.
+
+    Everything around the message is English, and a small model slips into that unless Arabic is named.
+    """
+    text = _LINK.sub("", text)
+    if len(_ARABIC_LETTER.findall(text)) > len(_LATIN_LETTER.findall(text)):
+        return "Write in Arabic only. أجب بالعربية فقط."
+    return "Write in the language of that message."
 
 
 class StandardAgent:
@@ -97,7 +111,10 @@ class StandardAgent:
     async def _prepare_reply(self, message: IncomingMessage) -> tuple[str, dict]:
         """Gather the system prompt and the data for answering message."""
         context = await self._channel_context(message.channel_id, message.author_id)
-        context["latest_message"] = {"speaker": message.author_name[:80], "message": message.content[:1500]}
+        # The message is stored before anyone answers it, and _just_said adds it at the end.
+        just_said = {"speaker": message.author_name[:80], "message": message.content[:400]}
+        if context["recent_dialogue"][-1:] == [just_said]:
+            context["recent_dialogue"].pop()
         feelings = (await self.store.relationships(self.manifest.agent_id)).get(message.author_id, {})
         context["relationship_with_speaker"] = self._relationship_note(message, feelings)
         # The gateway also sets recipient_id for a mention in a server, where others can read along.
@@ -114,17 +131,27 @@ class StandardAgent:
                 return f"{note}. {self.manifest.display_name} about {message.author_name[:80]}: {bond.note}"
         return note
 
-    async def _generate(self, system: str, instructions: str, context: dict) -> str:
+    def _just_said(self, message: IncomingMessage, how: str) -> str:
+        """End the prompt with what was just said, because a small model answers what it read last.
+
+        Name and message are JSON strings, so a line break in them cannot start instructions of its own.
+        """
+        speaker, words = (json.dumps(text, ensure_ascii=False)
+                          for text in (message.author_name[:80], message.content[:1500]))
+        return (f"\n\n{speaker} says to you now: {words}\n"
+                f"You are {self.manifest.display_name}. {how} {language_rule(message.content)}")
+
+    async def _generate(self, system: str, instructions: str, context: dict, ending: str = "") -> str:
         """Ask the provider, first leaving out the least needed data if the prompt would not fit.
 
-        The persona is in system and latest_message is not expendable, so both always stay whole.
+        The persona is in system and what was just said is in ending, so both always stay whole.
         """
         if "your_mood" in context:
             instructions += ("\nLet your_mood colour your tone. Never announce it, never explain it, "
                              "and never ask anyone to fix it.")
 
         def prompt() -> str:
-            return f"{instructions}\nConversation data:\n" + json.dumps(context, ensure_ascii=False)
+            return f"{instructions}\nConversation data:\n" + json.dumps(context, ensure_ascii=False) + ending
 
         fits = getattr(self.provider, "fits", None)  # scripted providers have no limit
         for key, rest, kept in _EXPENDABLE:
@@ -137,10 +164,11 @@ class StandardAgent:
         system, context = await self._prepare_reply(message)
         text = await self._generate(
             system,
-            "Reply directly to latest_message. Use earlier dialogue for follow-up questions, "
-            "and stay in character. When a memory in memories_from_this_channel fits what was "
-            "just said, mention it naturally the way a friend would; never list memories.",
+            "Use earlier dialogue for follow-up questions, and stay in character. When a memory in "
+            "memories_from_this_channel fits what was just said, mention it naturally the way a "
+            "friend would; never list memories.",
             context,
+            self._just_said(message, "Reply directly to that, in one to three short sentences."),
         )
         return OutgoingMessage(self.manifest.agent_id, text, message.channel_id, message.message_id)
 
@@ -151,12 +179,12 @@ class StandardAgent:
                   if final else "You may ask one short question back if it fits.")
         text = await self._generate(
             system,
-            f"You are chatting with other residents of Al-Marsad in a shared channel. "
-            f"{message.author_name[:80]} just said latest_message. Respond to what they actually said: "
-            "react to a specific detail, agree, gently disagree, or add something from your own day. "
-            "Use one or two sentences, speak only for yourself, and do not repeat earlier lines. "
-            f"{ending}",
+            "You are chatting with other residents of Al-Marsad in a shared channel. "
+            "Speak only for yourself, and do not repeat earlier lines.",
             context,
+            self._just_said(message, "Respond to what they actually said: react to a specific detail, agree, "
+                                     "gently disagree, or add something from your own day. "
+                                     f"Use one or two sentences. {ending}"),
         )
         return OutgoingMessage(self.manifest.agent_id, text, message.channel_id)
 
