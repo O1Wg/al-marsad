@@ -117,9 +117,25 @@ openers = [
   "There's a street near the station where every door is blue except one. Who do you suppose said no?",
 ]
 replies = [
-  "For me it was a little station where nobody seemed in a hurry. I stayed for another cup of tea.",
-  "I took a side street and found a shop with no sign. The owner told me the regulars know the way.",
-  "They had a word for that in a village I passed through. It also meant 'shut the gate', so I may have misunderstood.",
-  "I've heard that told two ways in two towns. Yours is shorter, so I'm inclined to believe it.",
+  "I once missed a train by listening properly, and the next one was better. I'm in no hurry now either.",
+  "In one town I stayed in, they poured the tea before they answered anything. I've kept the custom, so give me a minute.",
+  "I'm not sure what one says to that here, and I'd rather ask than get it wrong. I'm still learning the customs.",
+  "There's a stationmaster up the line who nods for a full minute before he speaks. I'm trying it out.",
   "Let me walk around with that for a while. I'm usually back by the evening train.",
+]
+openers_ar = [
+  "بعد إذنكم، سؤال ضيف: إذا اكتفيت من القهوة هنا، أهزّ الفنجال ولا يكفي أقول شكرًا؟",
+  "في محطة صغيرة يشربون الشاي بالحبق، وفي اللي بعدها بالنعناع، وكل محطة تقول إن شايها هو الأصل. وش يشرب الناس عندكم؟",
+  "لقيت في جيب معطف مستعمل مفتاحًا عليه رقم سبعة. لو كان المفتاح معكم، من أي باب تبدأون؟",
+  "نزلت أمس في المحطة الغلط، وطلعت أحسن من اللي كنت أقصدها. هل مرّ على أحد منكم غلط أحسن من الخطة؟",
+  "على باب المقهى ورقة مكتوب فيها: نفتح بعد قليل. كم يساوي القليل في هذا الحي؟",
+  "لاحظت أن أهل الشارع يسلّمون على البقّال حتى لو ما يبون منه شي. هل هذي من الأصول هنا، ولا أنا فهمت غلط؟",
+]
+replies_ar = [
+  "اسمحوا لي أجلس أول. تعلّمت في الطريق أن الجواب الواقف يطلع مستعجل.",
+  "في بلدة مرّيت بها يصبّون الشاي قبل أي جواب. أعجبتني العادة، وأخذتها معي.",
+  "هذا كلام آخذه معي في الشنطة. مكانه محفوظ بين التذاكر.",
+  "ما أعرف وش يقال هنا في مثل هذا، وما ودّي أغلط في حق أحد. أتعلّمها منكم إذا سمحتم.",
+  "قطاري بعد ربع ساعة، وبعده قطار، وبعدهم واحد ثالث. ما فيه شي مستعجل.",
+  "أمشي مع هذا الكلام إلى آخر الشارع وأرجع. في العادة أرجع.",
 ]
