@@ -1,18 +1,23 @@
-"""Housekeeping that keeps a long-running Al-Marsad healthy: logs, backups, quiet hours."""
+"""Housekeeping that keeps a long-running Al-Marsad healthy: logs, backups, new days, quiet hours."""
 
 from __future__ import annotations
 
 import asyncio
 import logging
 import logging.handlers
-from datetime import datetime
+from collections.abc import Awaitable, Callable
+from datetime import datetime, time, timedelta
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from marsad_core.store import Store
 
 log = logging.getLogger("al_marsad")
 
 BACKUP_PREFIX = "al_marsad-"
+# The day loop never sleeps longer than this at once. On a laptop that was closed for the
+# night, one long sleep until midnight would end hours late.
+DAY_CHECK_SECONDS = 3600
 
 
 def setup_logging(log_path: Path) -> None:
@@ -69,3 +74,22 @@ async def backup_loop(store: Store, directory: Path, *, keep: int = 7,
         except Exception:  # a failed backup must never stop the society
             log.exception("Database backup failed")
         await asyncio.sleep(interval_seconds)
+
+
+async def day_loop(plan_day: Callable[[datetime], Awaitable[None]], timezone: str, *,
+                   clock: Callable[[ZoneInfo], datetime] = datetime.now) -> None:
+    """Plan each new day right after midnight in timezone. Startup has already planned the first one.
+
+    Every check plans today again. That changes nothing once the day is recorded, and it
+    gives a day that failed another chance an hour later.
+    """
+    zone = ZoneInfo(timezone)
+    while True:
+        now = clock(zone)
+        midnight = datetime.combine(now.date() + timedelta(days=1), time(), zone)
+        await asyncio.sleep(min(DAY_CHECK_SECONDS, (midnight - now).total_seconds() + 1))
+        today = clock(zone)
+        try:
+            await plan_day(today)
+        except Exception:  # a failed day must never stop the society
+            log.exception("Could not plan %s", today.date())
