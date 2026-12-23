@@ -55,6 +55,27 @@ def test_characters_in_this_repository_load_without_an_entry(tmp_path):
     assert config.agent_roots[-1] == (tmp_path / "characters" / "nader").resolve()
 
 
+def test_a_worktree_finds_the_characters_beside_the_main_checkout(tmp_path):
+    main = tmp_path / "al-marsad"
+    worktree = main / ".claude" / "worktrees" / "chat"
+    for folder in (main, worktree):
+        (folder / "config").mkdir(parents=True)
+        shutil.copy(ROOT / "config" / "world.toml", folder / "config")
+    beside = [tmp_path / name for name in ("dalil", "takwin", "ghareeb", "layan", "burhan")]
+    for folder in beside:
+        folder.mkdir()
+    (worktree / ".git").write_text(f"gitdir: {(main / '.git/worktrees/chat').as_posix()}\n", encoding="utf-8")
+    for folder in (main, worktree):
+        config = load_world(folder / "config" / "world.toml")
+        assert list(config.agent_roots) == [path.resolve() for path in beside]
+        assert config.database.is_relative_to(folder.resolve())
+    # A folder of its own wins, and a submodule is no worktree.
+    (worktree.parent / "dalil").mkdir()
+    assert load_world(worktree / "config" / "world.toml").agent_roots[0] == (worktree.parent / "dalil").resolve()
+    (worktree / ".git").write_text("gitdir: ../../../.git/modules/chat\n", encoding="utf-8")
+    assert load_world(worktree / "config" / "world.toml").agent_roots[1] == (worktree.parent / "takwin").resolve()
+
+
 def test_own_depth_file_wins_over_the_shared_one(tmp_path):
     shared, own = tmp_path / "shared", tmp_path / "dalil"
     shutil.copytree(CHARACTERS / "dalil", shared / "dalil")

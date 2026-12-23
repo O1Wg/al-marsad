@@ -30,7 +30,7 @@ def load_world(path: Path, database: Path | None = None) -> WorldConfig:
     data = tomllib.loads(path.read_text(encoding="utf-8"))
     root = path.parent.parent.resolve()
     world = data["world"]
-    roots = [(root / item).resolve() for item in data["agents"]["roots"]]
+    roots = [_character_root(root, item) for item in data["agents"]["roots"]]
     # Characters that live in this repository need no entry in world.toml.
     for file in sorted((root / "characters").glob("*/agent.toml")):
         if file.parent.resolve() not in roots:
@@ -54,6 +54,21 @@ def load_world(path: Path, database: Path | None = None) -> WorldConfig:
         quiet_hours=quiet_hours,
         backup_keep=int(world.get("backup_keep", 7)),
     )
+
+
+def _character_root(root: Path, item: str) -> Path:
+    """Find a character folder named in world.toml, also when root is a Git worktree.
+
+    A worktree lies elsewhere on the disk, and "../dalil" means the folder beside the main checkout.
+    """
+    folder, link = (root / item).resolve(), root / ".git"
+    if folder.exists() or not link.is_file():
+        return folder
+    # The link names <main checkout>/.git/worktrees/<name>.
+    git_folder = (root / link.read_text(encoding="utf-8").removeprefix("gitdir:").strip()).resolve()
+    if git_folder.parent.name != "worktrees":
+        return folder
+    return (git_folder.parents[2] / item).resolve()
 
 
 def load_manifest(repo_root: Path, shared_characters: Path | None = None) -> AgentManifest:
