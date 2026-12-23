@@ -2,6 +2,7 @@
 
 import shutil
 import tomllib
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -38,7 +39,9 @@ def test_newer_character_is_complete(folder):
 
 
 def test_scripted_lines_are_unique_across_the_cast():
-    lines = [line for folder in FOLDERS for line in (*load_depth(folder).openers, *load_depth(folder).replies)]
+    depths = [load_depth(folder) for folder in FOLDERS]
+    lines = [line for depth in depths
+             for line in (*depth.openers, *depth.replies, *depth.openers_ar, *depth.replies_ar)]
     assert len(lines) == len(set(lines))
 
 
@@ -74,6 +77,23 @@ def test_a_worktree_finds_the_characters_beside_the_main_checkout(tmp_path):
     assert load_world(worktree / "config" / "world.toml").agent_roots[0] == (worktree.parent / "dalil").resolve()
     (worktree / ".git").write_text("gitdir: ../../../.git/modules/chat\n", encoding="utf-8")
     assert load_world(worktree / "config" / "world.toml").agent_roots[1] == (worktree.parent / "takwin").resolve()
+
+
+def test_arabic_lines_follow_the_same_rules():
+    depth = load_depth(CHARACTERS / "hissa")
+    openers = tuple(f"وش أخبار الضيف رقم {number}؟" for number in range(4))
+    replies = tuple(f"صبيت له الفنجال رقم {number}." for number in range(4))
+
+    def problems(**lines):
+        return depth_problems(replace(depth, **{"openers_ar": openers, "replies_ar": replies} | lines), "hissa", CAST)
+
+    assert problems() == []
+    assert problems(replies_ar=()) == ["replies_ar needs 4 to 8 entries"]
+    assert problems(openers_ar=(*openers[:3], "Who is it?")) == [
+        "openers_ar and replies_ar must be written in Arabic"]
+    assert problems(openers_ar=(*openers[:3], "تفضل.")) == ["every opener must end with a question mark"]
+    assert problems(replies_ar=(*replies[:3], "من جاء؟")) == ["replies must not end with a question"]
+    assert problems(replies_ar=(*replies[:3], replies[0])) == ["scripted lines must not repeat"]
 
 
 def test_own_depth_file_wins_over_the_shared_one(tmp_path):

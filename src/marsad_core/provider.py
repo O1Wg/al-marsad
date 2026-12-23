@@ -11,6 +11,8 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from typing import Protocol
 
+from .language import ARABIC_ONLY
+
 
 START_CONVERSATION_PROMPT = (
     "Begin a low-pressure conversation inspired by your interests or today's fictional activity. "
@@ -147,16 +149,23 @@ class RuleBasedProvider:
     """Offline provider that remains functional and deterministic under a seeded RNG."""
 
     def __init__(self, seed: int | None = None, *, agent_id: str = "",
-                 openers: Sequence[str] = (), replies: Sequence[str] = ()):
+                 openers: Sequence[str] = (), replies: Sequence[str] = (),
+                 openers_ar: Sequence[str] = (), replies_ar: Sequence[str] = ()):
         self.random = random.Random(seed)
         default_openers, default_replies = _OFFLINE_DIALOGUE.get(agent_id, _DEFAULT_DIALOGUE)
         self.openers = tuple(openers) or default_openers
         self.replies = tuple(replies) or default_replies
+        # A character without Arabic lines answers Arabic with an English one.
+        self.openers_ar = tuple(openers_ar) or self.openers
+        self.replies_ar = tuple(replies_ar) or self.replies
         self._last = ""
 
     async def generate(self, *, system: str, prompt: str, model: str = "") -> str:
         is_opener = prompt == START_CONVERSATION_PROMPT or prompt.startswith(START_CONVERSATION_PROMPT + "\n")
-        lines = self.openers if is_opener else self.replies
+        if prompt.endswith(ARABIC_ONLY):
+            lines = self.openers_ar if is_opener else self.replies_ar
+        else:
+            lines = self.openers if is_opener else self.replies
         fresh = [line for line in lines if line != self._last] or list(lines)
         self._last = self.random.choice(fresh)
         return self._last

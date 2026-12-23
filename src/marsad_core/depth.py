@@ -11,6 +11,8 @@ from collections.abc import Collection
 from dataclasses import dataclass
 from pathlib import Path
 
+from .language import is_arabic
+
 DEPTH_FILE = "depth.toml"
 INNER = ("want", "need", "fear", "belief", "contradiction")
 REACTIONS = ("praise", "disagreement", "silence", "sadness")
@@ -64,6 +66,8 @@ class Depth:
     story: Story | None = None
     openers: tuple[str, ...] = ()
     replies: tuple[str, ...] = ()
+    openers_ar: tuple[str, ...] = ()
+    replies_ar: tuple[str, ...] = ()
     symbol: str = ""
 
 
@@ -96,6 +100,8 @@ def parse_depth(data: dict) -> Depth:
                     int(story.get("days_per_stage", 3))) if story else None,
         openers=_texts(lines, "openers"),
         replies=_texts(lines, "replies"),
+        openers_ar=_texts(lines, "openers_ar"),
+        replies_ar=_texts(lines, "replies_ar"),
         symbol=str(data.get("symbol", "")).strip(),
     )
 
@@ -118,7 +124,12 @@ def depth_problems(depth: Depth, agent_id: str, cast: Collection[str]) -> list[s
                             ("openers", 4, 8), ("replies", 4, 8)):
         expect(low <= len(getattr(depth, name)) <= high, f"{name} needs {low} to {high} entries")
     texts = [getattr(depth, name) for name in INNER] + list(reactions.values())
-    for name in ("values", "habits", "says", "avoids", "openers", "replies"):
+    arabic = depth.openers_ar + depth.replies_ar
+    if arabic:  # optional, but whoever answers in Arabic needs both kinds
+        for name in ("openers_ar", "replies_ar"):
+            expect(4 <= len(getattr(depth, name)) <= 8, f"{name} needs 4 to 8 entries")
+    expect(all(is_arabic(line) for line in arabic), "openers_ar and replies_ar must be written in Arabic")
+    for name in ("values", "habits", "says", "avoids", "openers", "replies", "openers_ar", "replies_ar"):
         texts += getattr(depth, name)
     texts += [bond.note for bond in depth.bonds]
 
@@ -147,9 +158,10 @@ def depth_problems(depth: Depth, agent_id: str, cast: Collection[str]) -> list[s
         expect(depth.story.days_per_stage >= 1, "story.days_per_stage must be at least 1")
         texts += depth.story.stages
 
-    expect(all(line.endswith(("?", "؟")) for line in depth.openers), "every opener must end with a question mark")
-    expect(not any(line.endswith(("?", "؟")) for line in depth.replies), "replies must not end with a question")
-    lines = depth.openers + depth.replies
+    openers, replies = depth.openers + depth.openers_ar, depth.replies + depth.replies_ar
+    expect(all(line.endswith(("?", "؟")) for line in openers), "every opener must end with a question mark")
+    expect(not any(line.endswith(("?", "؟")) for line in replies), "replies must not end with a question")
+    lines = openers + replies
     expect(len(set(lines)) == len(lines), "scripted lines must not repeat")
     problems += [f"longer than {MAX_TEXT} characters: {text[:50]}..." for text in texts if len(text) > MAX_TEXT]
     expect(1 <= len(depth.symbol) <= 6 and depth.symbol.isascii(), "symbol needs 1 to 6 ASCII characters")

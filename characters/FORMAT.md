@@ -37,13 +37,13 @@ Pairs that pull against each other: Burhan and Nader (logic, nonsense), Dalil an
 | `[inner] contradiction` | Two true things about them that pull against each other |
 | `[inner] values` | 2 to 4 single words or short phrases |
 | `[voice] habits` | 2 to 4 rules for how their sentences are built |
-| `[voice] says` | 4 to 6 example lines nobody else in the cast could say |
+| `[voice] says` | 4 to 6 example lines nobody else in the cast could say. They guide whoever writes for the character. The model never sees them, because it repeats them word for word |
 | `[voice] avoids` | 2 to 4 things they never say or do |
 | `[reactions]` | One sentence each for `praise`, `disagreement`, `silence` and `sadness` |
 | `[[layers]]` | 3 or 4 facts about the past, from public to private. `trust` starts at `0.0`, rises, and stays at or below `0.4` |
 | `[[bonds]]` | 3 to 6 first-day feelings about others: `with`, `affinity`, `trust`, `tension` (each -0.4 to 0.4) and a `note` |
 | `[story]` | A long personal project: `title`, `days_per_stage` and 5 to 8 `stages`, each written as "Doing something" |
-| `[lines]` | Scripted lines for when no model is available: 4 to 8 `openers` ending in a question, 4 to 8 `replies` that do not |
+| `[lines]` | Scripted lines for when no model is available: 4 to 8 `openers` ending in a question, 4 to 8 `replies` that do not. `openers_ar` and `replies_ar` are the same in Arabic, for people who write Arabic. Without them the English lines are used |
 
 Every text is at most 220 characters; a layer may use 320. The local model is small, and a short concrete sentence steers it better than a paragraph.
 

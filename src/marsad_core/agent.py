@@ -6,6 +6,7 @@ from collections.abc import Awaitable, Callable, Sequence
 
 from .depth import Layer
 from .interface import AgentManifest
+from .language import ARABIC_ONLY, is_arabic, language_rule
 from .models import IncomingMessage, Memory, OutgoingMessage, RelationshipDelta
 from .persona import persona_block, unlocked_layers
 from .provider import START_CONVERSATION_PROMPT, TextProvider
@@ -33,9 +34,6 @@ _MEMORABLE = re.compile(
 )
 _POSITIVE = re.compile(r"\b(thanks|thank you|agree|kind|love|great)\b|شكرا|شكراً|أتفق|اتفق|لطيف|رائع|أحبك|احبك", re.I)
 _NEGATIVE = re.compile(r"\b(hate|stupid|shut up|liar)\b|أكرهك|اكرهك|غبي|اسكت|كذاب", re.I)
-_LINK = re.compile(r"https?://\S+")
-_ARABIC_LETTER = re.compile(r"[\u0600-\u06ff]")
-_LATIN_LETTER = re.compile(r"[A-Za-z]")
 
 
 def describe_relationship(values: dict[str, float]) -> str:
@@ -55,17 +53,6 @@ def describe_relationship(values: dict[str, float]) -> str:
     if tension > 0.15:
         parts.append("some lingering tension")
     return ", ".join(parts) or "still getting to know each other"
-
-
-def language_rule(text: str) -> str:
-    """Say which language to answer in.
-
-    Everything around the message is English, and a small model slips into that unless Arabic is named.
-    """
-    text = _LINK.sub("", text)
-    if len(_ARABIC_LETTER.findall(text)) > len(_LATIN_LETTER.findall(text)):
-        return "Write in Arabic only. أجب بالعربية فقط."
-    return "Write in the language of that message."
 
 
 class StandardAgent:
@@ -192,11 +179,13 @@ class StandardAgent:
         context = await self._channel_context(channel_id)
         # An opener addresses nobody in particular, so it knows only what anyone may hear.
         system = self._system(unlocked_layers(self.manifest.depth, 0.0)[:1])
+        recent = " ".join(line["message"] for line in context["recent_dialogue"][-4:])
         text = await self._generate(
             system,
             START_CONVERSATION_PROMPT + "\nRefer to a fictional activity or pick up a thread "
             "from the recent conversation. Avoid repeating recent opening lines.",
             context,
+            f"\n\n{ARABIC_ONLY}" if is_arabic(recent) else "",
         )
         return OutgoingMessage(self.manifest.agent_id, text, channel_id)
 

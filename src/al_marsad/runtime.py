@@ -33,8 +33,9 @@ async def build_runtime(config: WorldConfig, *, report_provider: bool = False,
     for root in config.agent_roots:
         manifest = load_manifest(root, config.root / "characters")
         models.add(manifest.model or ollama.default_model)
-        scripted = RuleBasedProvider(agent_id=manifest.agent_id, openers=manifest.depth.openers,
-                                     replies=manifest.depth.replies)
+        depth = manifest.depth
+        scripted = RuleBasedProvider(agent_id=manifest.agent_id, openers=depth.openers, replies=depth.replies,
+                                     openers_ar=depth.openers_ar, replies_ar=depth.replies_ar)
         provider = FallbackProvider(ollama, scripted, label=manifest.display_name, report=report)
         agents.append(StandardAgent(manifest, provider, store, context_limit=config.max_context_messages,
                                     memory_limit=config.max_memories))

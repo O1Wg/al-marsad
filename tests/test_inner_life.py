@@ -7,9 +7,10 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from marsad_core.agent import StandardAgent, language_rule
+from marsad_core.agent import StandardAgent
 from marsad_core.depth import REACTIONS, Bond, Depth, Layer, load_depth
 from marsad_core.interface import AgentManifest
+from marsad_core.language import ARABIC_ONLY, language_rule
 from marsad_core.models import IncomingMessage, Memory, RelationshipDelta
 from marsad_core.persona import persona_block
 from marsad_core.provider import (
@@ -154,7 +155,7 @@ async def test_what_was_just_said_comes_last_with_its_language(tmp_path):
         await answer(said(words))
         assert model.just_said == ("Visitor", words)
         last = model.prompt.splitlines()[-1]
-        assert last.startswith("You are Dalil. ") and last.endswith("Write in Arabic only. أجب بالعربية فقط.")
+        assert last.startswith("You are Dalil. ") and last.endswith(ARABIC_ONLY)
         assert [line["message"] for line in model.data["recent_dialogue"]] == ["The lamps are late again."]
 
 
@@ -186,6 +187,28 @@ async def test_a_line_break_cannot_start_new_instructions(tmp_path):
 ])
 def test_arabic_is_named_when_the_message_is_arabic(text, arabic):
     assert ("Arabic" in language_rule(text)) == arabic
+
+
+async def test_an_opener_follows_the_language_of_the_channel(tmp_path):
+    agent, model, store = await meet(tmp_path)
+    for words, arabic in (("Good morning.", False), ("صباح النور يا جماعة، وش أخباركم اليوم؟", True)):
+        await store.add_message(said(words, **OVERHEARD))
+        await agent.initiate("square")
+        assert model.prompt.endswith(ARABIC_ONLY) == arabic
+        assert model.prompt.startswith(START_CONVERSATION_PROMPT + "\n")
+
+
+async def test_scripted_lines_answer_arabic_in_arabic(tmp_path):
+    english = {"openers": ("Shall we walk?",), "replies": ("Mind the step.",)}
+    arabic = {"openers_ar": ("نمشي شوي؟",), "replies_ar": ("انتبه للدرجة.",)}
+    for lines, answer, opener in ((english | arabic, "انتبه للدرجة.", "نمشي شوي؟"),
+                                  (english, "Mind the step.", "Shall we walk?")):
+        agent, _, store = await meet(tmp_path, provider=RuleBasedProvider(1, **lines))
+        assert (await agent.respond(said("كيف الحال؟"))).content == answer
+        assert (await agent.respond(said("How are you?"))).content == "Mind the step."
+        assert (await agent.initiate("empty")).content == "Shall we walk?"
+        await store.add_message(said("كيف الحال؟", **OVERHEARD))
+        assert (await agent.initiate("square")).content == opener
 
 
 # ---------------- layers ----------------
