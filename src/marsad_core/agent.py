@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-import re
 from collections.abc import Awaitable, Callable, Sequence
 
 from .depth import Layer
@@ -11,6 +10,7 @@ from .models import IncomingMessage, Memory, OutgoingMessage, RelationshipDelta
 from .persona import persona_block, unlocked_layers
 from .provider import START_CONVERSATION_PROMPT, TextProvider
 from .store import Store
+from .words import feeling_of, is_hostile, is_kind, is_memorable
 
 # Adds one more piece of data to the prompt, such as a mood: (channel_id, other_id) -> dict.
 ContextSource = Callable[[str, str | None], Awaitable[dict]]
@@ -25,15 +25,6 @@ _EXPENDABLE = (
     ("recent_fictional_activities", slice(None, -1), 0),
     ("recent_dialogue", slice(1, None), 0),
 )
-
-# English words are matched as whole words; Arabic words as substrings, because
-# Arabic attaches prefixes such as و and ب directly to the word.
-_MEMORABLE = re.compile(
-    r"\b(remember|important|promise|love|hate|birthday)\b|تذكر|لا تنس|مهم|وعد|أحب|احب|أكره|اكره|عيد ميلاد",
-    re.I,
-)
-_POSITIVE = re.compile(r"\b(thanks|thank you|agree|kind|love|great)\b|شكرا|شكراً|أتفق|اتفق|لطيف|رائع|أحبك|احبك", re.I)
-_NEGATIVE = re.compile(r"\b(hate|stupid|shut up|liar)\b|أكرهك|اكرهك|غبي|اسكت|كذاب", re.I)
 
 
 def describe_relationship(values: dict[str, float]) -> str:
@@ -126,7 +117,17 @@ class StandardAgent:
         speaker, words = (json.dumps(text, ensure_ascii=False)
                           for text in (message.author_name[:80], message.content[:1500]))
         return (f"\n\n{speaker} says to you now: {words}\n"
-                f"You are {self.manifest.display_name}. {how} {language_rule(message.content)}")
+                f"You are {self.manifest.display_name}. {how} {self._comfort(message)}{language_rule(message.content)}")
+
+    def _comfort(self, message: IncomingMessage) -> str:
+        """Point out that the speaker feels bad, because a small model walks right past it."""
+        feeling = feeling_of(message.content)
+        if not feeling:
+            return ""
+        name = self.manifest.display_name
+        reaction = dict(self.manifest.depth.reactions).get("sadness", "")
+        way = f", the way {name} answers sadness: {json.dumps(reaction, ensure_ascii=False)}" if reaction else "."
+        return f"They have just said that they feel {feeling}, so answer that first, without guessing why{way} "
 
     async def _generate(self, system: str, instructions: str, context: dict, ending: str = "") -> str:
         """Ask the provider, first leaving out the least needed data if the prompt would not fit.
@@ -190,14 +191,14 @@ class StandardAgent:
         return OutgoingMessage(self.manifest.agent_id, text, channel_id)
 
     async def select_memory(self, message: IncomingMessage) -> Memory | None:
-        importance = 0.85 if _MEMORABLE.search(message.content) else 0.35
+        importance = 0.85 if is_memorable(message.content) else 0.35
         if importance < self.manifest.memory_threshold:
             return None
         return Memory(f"{message.author_name} said: {message.content[:300]}", importance, message.author_id)
 
     async def reflect_relationship(self, message: IncomingMessage) -> RelationshipDelta | None:
-        positive = bool(_POSITIVE.search(message.content))
-        negative = bool(_NEGATIVE.search(message.content))
+        positive = is_kind(message.content)
+        negative = is_hostile(message.content)
         if positive == negative:
             return None
         step = 0.025 if positive else -0.025
