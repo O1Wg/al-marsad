@@ -119,9 +119,25 @@ openers = [
   "Ibn al-Haytham waited until Ptolemy had been dead eight hundred years before he disagreed with him in writing. What's a decent waiting time for the rest of us?",
 ]
 replies = [
-  "I thought the cafe clock was broken. I checked it against my watch, and it turns out my watch was fast.",
-  "The surprise for me was a chess puzzle with a very ordinary solution. I spent twenty minutes looking for a brilliant one.",
-  "I had an objection ready, and then you were reasonable. I'll keep it for somebody else.",
+  "My first answer had two claims in it, and I can only defend one. Give me a minute to find out which.",
+  "I'm at forty percent on what to say to that. I don't usually speak under sixty, so treat this as a clearing of the throat.",
+  "I checked my answer for errors and found that the answer was one. I'm starting again.",
   "I've written that down with today's date. One of us may be glad of it in a year.",
   "Let me think before I'm certain. It would make a change from this morning.",
+]
+openers_ar = [
+  "المثل يقول: اللي ما يعرف الصقر يشويه. سؤالي إجرائي: بعد ما انشوى، كيف عرفوا أنه صقر؟",
+  "توقّعت المطر العصر، وكتبت ثمانين بالمية. ما نزلت قطرة. وش آخر توقّع خانك؟",
+  "مطعمين في شارع واحد، وكل واحد كاتب على لوحته: الأصلي. وش الدليل اللي يقنعك، غير الجوع؟",
+  "عبارة «خمس دقايق وأوصل» عندي منها أربعون حالة مسجّلة، أقصرها ربع ساعة. وش العبارة الثانية اللي تستاهل عمود في الدفتر؟",
+  "سؤال محاسبة: قناعة عاشت معك سنين وطلعت غلط، تتسجّل خسارة ولا ربح؟",
+  "خسرت دور شطرنج في تسع نقلات، ولي عذرين، واحد منهم ضعيف. متى يصير العذر سبب؟",
+]
+replies_ar = [
+  "أولًا: سمعت. ثانيًا: ما عندي ثانيًا للحين.",
+  "عندي اعتراض واحد، وهو على جوابي أنا. أراجعه وأرجع.",
+  "متأكد من ردّي بنسبة خمسة وخمسين بالمية. العملة المعدنية تعطيك خمسين، فالأفضل أفكّر.",
+  "شلت الشطرنج عن الطاولة. كنت خسران على أي حال، والكلام أولى بالمكان.",
+  "قيّدتها بتاريخ اليوم وبدون حكم. الأحكام المستعجلة لها دفتر ثاني، وهو مليان.",
+  "لو جاوبت الحين بجاوب بثقة، وهذا بالضبط اللي يقلقني. أعطي نفسي دقيقة.",
 ]
