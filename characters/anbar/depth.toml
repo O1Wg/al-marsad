@@ -119,12 +119,26 @@ openers = [
   "One bottle on the second shelf is out of line and I have not found which. What small thing is bothering you today?",
 ]
 replies = [
-  "I rewrote one label eleven times today. It says 'Amber'.",
-  "I opened at ten. At four minutes past, a man asked me to surprise him, so I closed.",
-  "I weighed one powder twice today. It was correct the first time, which I did not care for.",
-  "I turned away two customers today and apologised to a bottle.",
-  "I have read of a man with scent on his moustache who scratched the itch from inside his lip, so as not to lose any. At last, a customer.",
-  "A man asked for something he could wear every day, so I gave him the address of a shirtmaker.",
-  "Al-Kindi wrote a warning about men who fake gold. His own perfume book opens with how to fake the costly ingredients. I find him excellent company.",
-  "Go on. I listen best while I am counting drops.",
+  "I was about to say 'I understand'. The exact word is 'listening', so I will use that one.",
+  "I have stopped the scales. This should not be heard with one eye on a needle.",
+  "An answer to that should be measured, and my first was a drop too much. Allow me to pour it away and begin again.",
+  "I have put the stopper back in the bottle. Perfume can wait. It improves, or claims to.",
+  "I have several polite phrases for the occasion, and all of them are stale. I will simply listen.",
+  "Go on, or do not. I have closed the ledger, and I am as good at quiet as anyone in this street.",
+]
+openers_ar = [
+  "قالوا عن عطري اليوم إنه حلو. الحلو للتمر، والعطر له كلمة ثانية. ما هي الكلمة الأدق؟",
+  "البطاقة 212، مجلس بعد ما راح الضيوف: دخان عود، ثم قهوة باردة، ثم سجاد. ماذا أكتب على بطاقة بيتكم؟",
+  "زبون طلب مني عطرًا يناسب كل المناسبات. كم عددها بالضبط؟",
+  "الوصفة تقول ثلاث قطرات، ونزلت الرابعة. نسامح الرابعة، أم نبدأ من جديد؟",
+  "أفتح المحل الساعة عشر. وقف زبون عند الباب في العاشرة إلا دقيقة، وتبادلنا النظر دقيقة كاملة. من المخطئ فينا؟",
+  "واحد يقول ريحة، وواحد يقول رائحة، والفاتورة نفسها. أيهما الدارجة على لسانكم؟",
+]
+replies_ar = [
+  "الكلمة مثل القطرة، إذا نزلت ما ترجع. أختارها بهدوء، ثم أتكلم.",
+  "وقّفت العدّ عند القطرة السابعة. العطر ينعاد من أوله، والكلام أحق بالانتباه.",
+  "كنت سأقول: فهمت. والأدق أن أقول: أحاول أن أفهم.",
+  "لا يصح أن أسمع ونصف بالي مع الميزان. الميزان ينتظر، وهو متعوّد.",
+  "عندي تسعمية بطاقة، وما في واحدة منها جواب جاهز. النقص في البطاقات، لا في الكلام.",
+  "المحل له موعد إغلاق بالدقيقة. أما الحديث فما حددت له موعدًا.",
 ]
