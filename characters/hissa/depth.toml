@@ -120,11 +120,27 @@ openers = [
   "The cushion by the window is free. Who wants it, and what's your news?",
 ]
 replies = [
-  "Sit, and tell me that again with something in your hand.",
-  "They say there are more than forty-four rules for pouring coffee. I found another one this week, and it's about elbows.",
-  "I moved two cushions this afternoon and a quarrel stopped. I'm not saying which two.",
-  "My grandmother's answer to everything was soup. I argued with her for years, and now look at me, stirring.",
-  "The pot has gone round three times and nobody has looked at the door. I call that a good evening.",
-  "I gave the last of the bread to the key cutter's boy and told him I was only clearing the shelf.",
-  "That deserves the good tray. Mind the kitchen door, it sticks.",
+  "Sit. Whatever comes next can be said with something warm in your hand.",
+  "Take this cushion, it's out of the draught. I've moved the talkers to the other wall.",
+  "I've asked the room for quiet and they gave me about two-thirds. It will do.",
+  "My grandmother's answer to everything was soup. I have nothing wiser, so I'll stir and listen.",
+  "Two dates on the saucer, and no questions from me until the cup is empty.",
+  "The pot stays warm all evening. Nothing here has to be said quickly, or said at all.",
+  "Let me bring something warm before I answer. The kitchen door sticks, so give me a moment.",
+]
+openers_ar = [
+  "المركى صار بين اثنين، وكل واحد يقدّمه للثاني من الذوق. لمين أعطيه؟",
+  "التمر أول، والأخبار بعده. مين فيكم ما ذاق شي من الصبح؟",
+  "قهوتي اليوم شقرا وهيلها زايد، وما أعتذر. كيف قهوة بيتكم، شقرا ولا غامقة؟",
+  "قرّبوا من الصينية. بقت حبة كليجا وحدة، والكل يقول: ما أبيها. في يد مين أحطها؟",
+  "ضيف قال: فنجال وأمشي، وهذا الخامس. أصب السادس ولا أجيب العشا على طول؟",
+  "وسّعوا لبعض. المجلس يكفي عشرين وحنا ثلاثين، ومحد يطلع. وش أشيل أول؟",
+]
+replies_ar = [
+  "أول شي الفنجال، وهو دافي. الباقي كله ينتظر.",
+  "هذا كلام ما ينسمع على الواقف. قعدت، وأنا ما أقعد إلا قليل.",
+  "ثلثين فنجال، وتمرتين على الجنب، وأذني معك.",
+  "المركى صار جنبك، والمجلس هدا. محد بيقاطعنا.",
+  "ما عندي رد يليق بهالكلام، عندي شوربة. الشوربة ما تجاوب، بس تدفّي.",
+  "المجلس مفتوح للكلام وللسكوت، ولكل واحد منهم فنجاله.",
 ]

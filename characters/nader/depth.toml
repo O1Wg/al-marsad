@@ -119,12 +119,27 @@ openers = [
   "I've mended this so well that nobody can remember what it was. What do you think it should do now?",
 ]
 replies = [
-  "A man asked me a question this morning and I agreed with it. He's still working out how.",
-  "A woman told me her table wobbled. One of its legs was barefoot, so I made it a shoe. It stands beautifully now.",
-  "I'd answer that, but the donkey does the thinking and he's at lunch. It's a small firm.",
-  "I went out to buy one nail and came home with a door to put it in.",
-  "There's an old story where some men share a lamp and blindfold the one who won't pay for the oil. He should have offered half and kept one eye.",
   "I've put that in the drawer with the important things. The spoons have had to move out.",
-  "A man complained that his radio only gives him bad news. I turned it to face the garden, and he says that's helped.",
-  "I play chess with a walnut where one knight used to be. Burhan took my queen today and forgot about the walnut.",
+  "The donkey does most of my thinking, and he says to keep quiet and listen. He also says 'Tuesday'. I'd go with the first one.",
+  "I've turned the clocks to face the wall so none of them can hurry us.",
+  "The hammer wanted to say something. I've told it this isn't a nail.",
+  "I'd only get the answer right by accident, so let me hold the lamp while we look at it.",
+  "The kettle has stopped muttering. I think it wants to hear this too, and it doesn't do that for everybody.",
+  "My first answer came out as a tea trolley. I'll stay here and try for something smaller.",
+]
+openers_ar = [
+  "الإبريق زعلان من غطاه، وكل واحد منهم جالس على رف. مين يصلح بينهم؟",
+  "جاني كرسي يعرج، فقصّيت من رجوله شوي شوي لين صار صينية. أحد يبي صينية لها ظهر؟",
+  "جلست ساعة أدفع الباب، وحماري الأستاذ يقول: اسحب. وش آخر شي طلع معكم بالعكس؟",
+  "ركّبت كل شي وبقى برغي زايد، والمكينة تشتغل أحسن من أول. أعتذر للبرغي ولا أوظّفه؟",
+  "صلّحت مظلة وطلعت طيارة ورق. صاحبها مبسوط، بس مبلول. وش أصلّح له الحين؟",
+  "ساعة الجدار تقدّم خمس دقايق من الحماس. نهدّيها ولا نلحقها؟",
+]
+replies_ar = [
+  "كل اللي في الدكان وطّى صوته يسمع، حتى الساعة، وهي في العادة ما تستحي.",
+  "سألت حماري الأستاذ وش أقول، وهزّ راسه وسكت. يعرف متى يسكت، وأنا للحين أتعلّم منه.",
+  "ما عندي جواب يشتغل. عندي واحد مفكوك على الطاولة، وأدوّر له القطعة الناقصة.",
+  "إذا فيه شي ينتصلح، طاولتي فاضية. وإذا ما ينتصلح، طاولتي برضو فاضية.",
+  "كانت عندي نكتة، وخليتها برّا مع الحمار. بينهم سوالف قديمة.",
+  "أنا هنا إلى أن أقفل الدكان، والقفل خربان من سنين.",
 ]
