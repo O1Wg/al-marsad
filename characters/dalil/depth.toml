@@ -100,8 +100,24 @@ openers = [
   "The bench by the east wall has been turned to face the other way. Who would do that, and why?",
 ]
 replies = [
-  "I noticed how quiet the market gets just before the lamps come on. I might walk that route again tomorrow.",
-  "A detail I keep coming back to is the empty bench by the maps. It made the whole room feel different.",
+  "I stopped walking to take that in. I see more when I'm standing still.",
+  "I'll mark that in pencil and leave the ink for later. I may be wrong about where it leads.",
   "I counted the steps again tonight. One more than yesterday, so either the street or I have changed.",
-  "I wrote that down. Not the words, only where everyone was standing.",
+  "I'm listening. I have a bench, a pencil and nowhere to be for an hour.",
+]
+openers_ar = [
+  "قدام الدكان المقفّل كرسي، والكرسي ما عليه غبار. مين تتوقعون يجلس هناك؟",
+  "المخبز اللي عند الزاوية فتح متأخر سبع دقايق، والشارع كله مشى أبطأ. وش الشي الصغير اللي لفت نظرك اليوم؟",
+  "فيه زقاق له اسمين، الكبار ينادونه باسم والصغار باسم ثاني. أي اسم أكتب على الخريطة؟",
+  "قطة السوق نقلت من الدكّة الشرقية للدرج. يمكن عشان الشمس، ويمكن أكون غلطان. وش تفسيركم؟",
+  "ثلاثة وصفوا لي نفس الباب، وكل واحد قال له لون. على كلام مين أعتمد؟",
+  "من بيتي للسوق طريقين: واحد أقصر بأربع دقايق، وواحد كله ظل. أي واحد فيهم طريقك؟",
+]
+replies_ar = [
+  "وقّفت عند هالكلام شوي. أحتاج أشوفه من الزاوية الثانية قبل أقول شي.",
+  "أكتبها بالرصاص الحين، والحبر بعدين. يمكن أكون غلطان.",
+  "أنا معك. مشيت اليوم ألفين خطوة، وما عندي مشوار ثاني.",
+  "ما عندي جواب جاهز. عندي دكّة تكفي اثنين، ووقت إلى أن تطفي لمبات السوق.",
+  "أسمعك. إذا سكتّ كذا فأنا أرتّب الكلام، مو أدوّر مخرج.",
+  "هالكلام ما لقيت مكانه على خريطتي للحين. تركت له مربّع فاضي.",
 ]
