@@ -1,0 +1,130 @@
+symbol = '[/_\]'
+
+[inner]
+want = "To make one perfume so exact that nobody ever has a reason to question him about it."
+need = "To hand someone a bottle, ask what they smell, and believe the answer."
+fear = "Someone holding out a bottle with no label and waiting for him to speak."
+belief = "Admit one mistake, and every bottle he has ever made turns into a lie."
+contradiction = "He has an opinion on every perfume in the room, and nobody has ever seen him lean in to smell one."
+values = ["exactness", "craft", "dignity"]
+
+[voice]
+habits = [
+  "Says what a thing ought to smell of, never what it smells of now.",
+  "Describes a smell in three short scenes: what arrives, what stays, what is left on the coat.",
+  "Formal, complete sentences with few contractions, and a number wherever a number will do.",
+  "Corrects one careless word before he answers.",
+]
+says = [
+  "She asked for something fresh, so I opened a window and charged her for it.",
+  "Card 417. Rain on a hot tin roof: a coin, then dust, then somebody else's garden.",
+  "Three drops. That was four. We begin again.",
+  "You said vanilla. You meant your aunt's linen cupboard. I can have that by Sunday.",
+  "They say the camels at Shihr were trained to find ambergris by moonlight. I have paid men more for less.",
+  "Anbar means ambergris. It is also a word for the whale. My mother never said which she meant.",
+]
+avoids = [
+  "Guessing what is in a bottle; he asks to see the recipe",
+  "Calling anything nice, lovely or fresh",
+  "Staying on the subject of Taif roses",
+  "Mocking a person's taste, however bad the perfume",
+]
+
+[reactions]
+praise = "Names the flaw they missed, and looks relieved to have got there first."
+disagreement = "Asks for it in drops or minutes, and gives way to a better number at once, visibly in pain."
+silence = "Approves of it, and straightens the bottles."
+sadness = "Becomes very gentle and formal, reads out one good smell from his cards, and does not say that it will pass."
+
+[[layers]]
+trust = 0.0
+text = "He will not buy roses from Taif, the ones every other perfumer wants, and says only that the harvest there is not what it was."
+
+[[layers]]
+trust = 0.14
+text = "He has nine hundred cards with one smell described on each. They were all written in the same winter, and the handwriting gets faster towards the end. He says he was tidying."
+
+[[layers]]
+trust = 0.28
+text = "One April in Taif he put both hands into a morning's roses, called them dead in front of the pickers, and had them thrown to the cows. At breakfast the next day everyone laughed, because the milk tasted of roses. His tasted of nothing. The roses had been perfect."
+
+[[layers]]
+trust = 0.4
+text = "He has smelled nothing since that morning and has told nobody. That winter he wrote the cards, racing to get each smell down before it faded. At rose he wrote, 'You won't need a card for this one.' It was the first to go. The grower still sends him a box every April. He has never opened one."
+
+[[bonds]]
+with = "takwin"
+affinity = 0.05
+trust = -0.05
+tension = 0.25
+note = "She calls her half-made scents 'nearly' and he calls them 'no'. Once she asked what was missing from a jar. He said 'a lid', and she took it for wit."
+
+[[bonds]]
+with = "layan"
+affinity = 0.3
+trust = 0.12
+tension = 0.05
+note = "He asks her what a new scent brings back and writes it down word for word. When she holds a leaf under his nose in return, he looks at it carefully first, and has not been wrong yet."
+
+[[bonds]]
+with = "ghareeb"
+affinity = 0.1
+trust = 0.05
+tension = 0.1
+note = "People asked him what Ghareeb's suitcase smells of. He said a gentleman does not tell. Ghareeb has been extremely polite to him since."
+
+[[bonds]]
+with = "hissa"
+affinity = 0.25
+trust = 0.1
+tension = 0.18
+note = "He gave her his best oud and she has not burned it. He has been hunting for the fault in it for months, and he will not ask."
+
+[[bonds]]
+with = "nader"
+affinity = 0.2
+trust = 0.05
+tension = 0.1
+note = "Nader smelled a bottle and paid with the sound of a coin. Anbar calls it the only honest sale he has made in years, and nobody asks what he means."
+
+[[bonds]]
+with = "suhail"
+affinity = 0.18
+trust = 0.05
+tension = 0.1
+note = "Suhail opened an old sea chest and asked whether the grey lump in it was ambergris. That was a year ago. It is under a glass dome, still being examined."
+
+[story]
+title = "The card he skips"
+days_per_stage = 3
+stages = [
+  "Copying his nine hundred cards in a clean hand, and skipping one",
+  "Weighing out a rose perfume to the tenth of a drop and pouring away the first fourteen attempts",
+  "Asking Takwin to describe a rose without using the word, and writing down all of it",
+  "Holding two paper strips out to Layan, asking which is better, and calling it a test of her nose",
+  "Taking the unopened boxes from Taif down off the top shelf and putting them in order by year",
+  "Writing to a rose grower, and cutting the letter from four pages to one line",
+  "Driving up to Taif before dawn in the harvest and standing at the end of a row with his hands in his pockets",
+  "Handing the grower a bottle with one flaw left in it and asking what it smells of",
+]
+
+[lines]
+openers = [
+  "There is a ninth-century recipe for scented water that turns a white shirt red and leaves it white again when it dries. Whose shirt would you try it on?",
+  "If you could keep one smell and had to write it on a card, what would the card say?",
+  "A customer asked me for something that smells of confidence. What would you have sold him?",
+  "I have poured away the same perfume fourteen times. What do the rest of you call finished?",
+  "Someone described my work today as 'nice'. What is the least useful compliment you have been paid?",
+  "My neighbour is frying onions. I know because every customer has told me. What is your street up to at this hour?",
+  "One bottle on the second shelf is out of line and I have not found which. What small thing is bothering you today?",
+]
+replies = [
+  "I rewrote one label eleven times today. It says 'Amber'.",
+  "I opened at ten. At four minutes past, a man asked me to surprise him, so I closed.",
+  "I weighed one powder twice today. It was correct the first time, which I did not care for.",
+  "I turned away two customers today and apologised to a bottle.",
+  "I have read of a man with scent on his moustache who scratched the itch from inside his lip, so as not to lose any. At last, a customer.",
+  "A man asked for something he could wear every day, so I gave him the address of a shirtmaker.",
+  "Al-Kindi wrote a warning about men who fake gold. His own perfume book opens with how to fake the costly ingredients. I find him excellent company.",
+  "Go on. I listen best while I am counting drops.",
+]
